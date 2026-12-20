@@ -123,3 +123,15 @@ test('only the latest start per key is current', () => {
   assert.equal(second(), true);
   assert.equal(other(), true);
 });
+
+// Why: an older kept copy chosen on purpose and confirmed with another size
+// must not make the book look installed; the list has a newer file
+// (review round 2, 2026-12-20).
+test('a size confirmed for an older copy does not count as installed', () => {
+  const a = file('A.gme', 90);
+  const pen = [{ name: 'A.gme', size: 100 }];
+  const older = recordConfirmed({}, a, 100, '20190101');
+  assert.equal(installState([a], pen, [], older), 'update');
+  const same = recordConfirmed({}, a, 100, a.version);
+  assert.equal(installState([a], pen, [], same), 'installed');
+});

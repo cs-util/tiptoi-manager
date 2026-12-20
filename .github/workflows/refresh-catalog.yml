@@ -57,6 +57,12 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Refresh book list"
+            # a push in between must not lose the count: rebase, never force
+            if ! git pull --rebase; then
+              git rebase --abort
+              echo "::error::Could not rebase onto the remote branch; nothing pushed."
+              exit 1
+            fi
             git push
           fi
       - name: Report a held-back list

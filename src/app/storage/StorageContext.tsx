@@ -28,7 +28,7 @@ interface Files {
   deleteFile: (fileName: string) => Promise<void>;
   /** Sizes accepted with "use it anyway"; kept in localStorage. */
   confirmedSizes: ConfirmedSizes;
-  confirmSize: (file: GameFile, size: number) => void;
+  confirmSize: (file: GameFile, size: number, sourceVersion?: string) => void;
 }
 
 interface Context extends Files, Space {}
@@ -63,9 +63,9 @@ export const StorageContextProvider: React.FC<{
   const [savedFiles, setSavedFiles] = React.useState<Array<SavedFileInfo>>([]);
   const [confirmedSizes, setConfirmedSizes] = React.useState<ConfirmedSizes>(readConfirmed);
 
-  const confirmSize = React.useCallback((file: GameFile, size: number) => {
+  const confirmSize = React.useCallback((file: GameFile, size: number, sourceVersion?: string) => {
     setConfirmedSizes((before) => {
-      const next = recordConfirmed(before, file, size);
+      const next = recordConfirmed(before, file, size, sourceVersion);
       try {
         window.localStorage.setItem(LS_CONFIRMED_SIZES, JSON.stringify(next));
       } catch {

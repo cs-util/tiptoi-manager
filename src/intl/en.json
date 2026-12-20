@@ -80,5 +80,7 @@
   "install.failed.cancelled": "Copying cancelled.",
   "install.cleanup.removed": "The incomplete file was removed.",
   "install.cleanup.remove-failed": "The incomplete file \"{fileName}\" could not be removed; please delete it on the pen.",
-  "install.cleanup.existing-kept": "The file \"{fileName}\" on the pen may be incomplete; please copy it again."
+  "install.cleanup.existing-kept": "The file \"{fileName}\" on the pen may be incomplete; please copy it again.",
+  "install.check.checksum": "checksum does not match (file damaged?). Use it anyway?",
+  "install.cleanup.unverified": "The file \"{fileName}\" was written but not checked any more. If the pen does not play it, please copy it again."
 }

@@ -13,6 +13,10 @@ interface FakeOptions {
   failRemove?: boolean;
   /** write() never settles for that file. */
   hangOn?: string;
+  /** getFile() never settles for that file (read-back after close hangs). */
+  hangGetFile?: string;
+  /** keys() fails: the folder cannot be read. */
+  failList?: boolean;
 }
 
 /**
@@ -28,6 +32,7 @@ const fakePen = (opts: FakeOptions = {}) => {
     files,
     aborted,
     async *keys() {
+      if (opts.failList) throw new DOMException('gone', 'NotFoundError');
       yield* [...files.keys()];
     },
     async getFileHandle(name: string, o?: { create?: boolean }) {
@@ -35,6 +40,7 @@ const fakePen = (opts: FakeOptions = {}) => {
       if (!files.has(name)) files.set(name, 0);
       return {
         async getFile() {
+          if (opts.hangGetFile === name) return new Promise<never>(() => {});
           if (!files.has(name)) throw new DOMException('gone', 'NotFoundError');
           return { size: files.get(name) };
         },
@@ -186,4 +192,25 @@ test('a hanging removal ends as remove-failed after the time limit', async () =>
   setTimeout(() => controller.abort(), 10);
   const result = await copyToPen(pen as any, [item('a.gme', 5)], { signal: controller.signal, cleanupMs: 30 });
   assert.deepEqual(result, { ok: false, fileName: 'a.gme', reason: 'cancelled', cleanup: 'remove-failed' });
+});
+
+// Why: once close() went through, the new file is in place; a cancel during
+// the read-back must not delete it, least of all an older file it replaced
+// (review round 2, 2026-12-20).
+test('a cancel after close() keeps the written file and says it is unchecked', async () => {
+  const pen = fakePen({ hangGetFile: 'a.gme' });
+  pen.files.set('a.gme', 3);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), 20);
+  const result = await copyToPen(pen as any, [item('a.gme', 5)], { signal: controller.signal });
+  assert.deepEqual(result, { ok: false, fileName: 'a.gme', reason: 'cancelled', cleanup: 'unverified' });
+  assert.equal(pen.files.get('a.gme'), 5);
+});
+
+// Why: if the folder cannot even be listed, nothing was written; the app
+// must not claim it removed a partial file (review round 2, 2026-12-20).
+test('a folder that cannot be read reports that nothing was written', async () => {
+  const pen = fakePen({ failList: true });
+  const result = await copyToPen(pen as any, [item('a.gme', 5)]);
+  assert.deepEqual(result, { ok: false, fileName: 'a.gme', reason: 'gone', cleanup: 'nothing-written' });
 });

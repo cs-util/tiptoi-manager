@@ -17,21 +17,34 @@ export interface ConfirmedSize {
   listSize: number;
   listVersion: string;
   size: number;
+  /** Version of the copy that was written; an older one than the list does not count. */
+  sourceVersion?: string;
 }
 
 /** Confirmed sizes by file name in lower case. */
 export type ConfirmedSizes = Record<string, ConfirmedSize>;
 
-/** Remembers that `size` is right for `file` while the list stays the same. */
-export const recordConfirmed = (confirmed: ConfirmedSizes, file: GameFile, size: number): ConfirmedSizes => ({
+/**
+ * Remembers that `size` is right for `file` while the list stays the same.
+ * `sourceVersion` is the version of the written copy (a fresh download has
+ * the list's version, a kept copy its own).
+ */
+export const recordConfirmed = (
+  confirmed: ConfirmedSizes,
+  file: GameFile,
+  size: number,
+  sourceVersion: string = file.version
+): ConfirmedSizes => ({
   ...confirmed,
-  [file.fileName.toLowerCase()]: { listSize: file.size, listVersion: file.version, size },
+  [file.fileName.toLowerCase()]: { listSize: file.size, listVersion: file.version, size, sourceVersion },
 });
 
 /** Sizes that count as right for `file`: the list's and a confirmed one. */
 const acceptedSizes = (file: GameFile, confirmed: ConfirmedSizes): Array<number> => {
   const c = confirmed[file.fileName.toLowerCase()];
-  return c && c.listSize === file.size && c.listVersion === file.version ? [file.size, c.size] : [file.size];
+  const current = c && c.listSize === file.size && c.listVersion === file.version;
+  const fromOlder = c?.sourceVersion !== undefined && c.sourceVersion < file.version;
+  return current && !fromOlder ? [file.size, c.size] : [file.size];
 };
 
 export interface FilePlan {

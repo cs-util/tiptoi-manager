@@ -109,12 +109,19 @@ export const main = async ({
       previous.peakFiles
     );
     let resetPeak = false;
+    let resetFloor = false;
     if (problems.length > 0) {
       const other = checkCatalog(
         previous.products,
         products,
         previous.peakFiles,
-        { allowFileDecline: true }
+        {
+          allowFileDecline: true,
+          // by hand the floor follows the list; automatically it never sinks
+          floorFiles: acceptDecline
+            ? 0
+            : (previous.floorFiles ?? previous.peakFiles ?? 0),
+        }
       );
       if (other.length > 0) throw new Error(problems.join('\n'));
       // only fewer files: publish once the same files stay missing for weeks
@@ -138,10 +145,14 @@ export const main = async ({
           : `Accepted: ${gone.length} files missing since ${state.since}`
       );
       resetPeak = true;
+      resetFloor = acceptDecline;
     }
     writeState(statePath, NO_DECLINE);
 
-    const catalog = stampCatalog(previous, products, today, { resetPeak });
+    const catalog = stampCatalog(previous, products, today, {
+      resetPeak,
+      resetFloor,
+    });
     if (catalog !== previous)
       writeFileSync(path, `${JSON.stringify(catalog, null, 2)}\n`);
     log(

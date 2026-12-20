@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { checkCatalog, refreshCatalog, stampCatalog } from './catalog.mjs';
+import {
+  checkCatalog,
+  refreshCatalog,
+  stampCatalog,
+  trackDecline,
+} from './catalog.mjs';
 
 const CDN = 'https://cdn.ravensburger.de/db/applications/';
 const TODAY = '2026-12-20';
@@ -630,6 +635,7 @@ test('the check date moves on changes and before 30 days are over', () => {
     modifiedAt: '2026-01-06',
     checkedAt: '2026-01-06',
     peakFiles: 1,
+    floorFiles: 1,
     products: [product('00002')],
   });
   const more = [product('00001', file('A'), file('B'))];
@@ -672,4 +678,23 @@ test('stampCatalog can reset the peak', () => {
   const fewer = [product('00001', file('A'), gone(file('B')))];
   assert.equal(stampCatalog(before, fewer, '2026-01-06').peakFiles, 2);
   assert.equal(stampCatalog(before, fewer, '2026-01-06', { resetPeak: true }).peakFiles, 1);
+});
+
+// Why: three runs by hand on day 0 and one on day 21 are not four weekly
+// observations; a run counts only 5 days or more after the last counted one
+// (review round 2, 2026-12-20).
+test('trackDecline counts only runs at least 5 days apart', () => {
+  const gone = ['A.gme'];
+  let state = null;
+  let accept = false;
+  for (const day of ['2027-01-01', '2027-01-01', '2027-01-02', '2027-01-22']) {
+    ({ state, accept } = trackDecline(state, gone, day));
+  }
+  assert.equal(state.runs, 2);
+  assert.equal(accept, false);
+  for (const day of ['2027-01-27', '2027-02-01']) {
+    ({ state, accept } = trackDecline(state, gone, day));
+  }
+  assert.equal(state.runs, 4);
+  assert.equal(accept, true);
 });

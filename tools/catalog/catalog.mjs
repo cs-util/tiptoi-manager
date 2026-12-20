@@ -276,13 +276,14 @@ const isHttpsOn = (hosts, url) => {
  * Reasons not to publish the new list; empty if it is fine. `peakFiles`, the
  * highest number of files so far, catches a decline spread over many runs.
  * `allowFileDecline` accepts fewer files down to half (refresh.mjs sets it
- * once the same files have been missing for weeks).
+ * once the same files have been missing for weeks). Half is measured against
+ * `floorFiles` too, the highest count that no automatic acceptance lowers.
  */
 export const checkCatalog = (
   previous,
   next,
   peakFiles = 0,
-  { allowFileDecline = false } = {}
+  { allowFileDecline = false, floorFiles = 0 } = {}
 ) => {
   const problems = [];
   const compare = (what, before, after, share = MIN_SHARE) => {
@@ -290,12 +291,10 @@ export const checkCatalog = (
       problems.push(`only ${after} ${what}, previously ${before}`);
   };
   compare('products', previous.length, next.length);
-  compare(
-    'files',
-    Math.max(countFiles(previous), peakFiles),
-    countFiles(next),
-    allowFileDecline ? MIN_ACCEPTED_SHARE : MIN_SHARE
-  );
+  const before = Math.max(countFiles(previous), peakFiles);
+  if (allowFileDecline)
+    compare('files', Math.max(before, floorFiles), countFiles(next), MIN_ACCEPTED_SHARE);
+  else compare('files', before, countFiles(next));
 
   // The app finds a downloaded file by its normalized name (names.ts).
   const keys = new Map();
@@ -306,8 +305,8 @@ export const checkCatalog = (
     else keys.set(key, fileName);
   }
 
-  const before = new Set(previous.map((product) => product.id));
-  const newStandIns = next.filter((p) => isStandIn(p) && !before.has(p.id));
+  const known = new Set(previous.map((product) => product.id));
+  const newStandIns = next.filter((p) => isStandIn(p) && !known.has(p.id));
   if (newStandIns.length > MAX_NEW_STAND_INS)
     problems.push(`${newStandIns.length} new files without a page`);
 
@@ -341,22 +340,28 @@ export const checkCatalog = (
 
 /**
  * The list with its dates, or `previous` itself if nothing is to be saved.
- * `resetPeak` starts the peak again from this list (accepted decline).
+ * `resetPeak` starts the peak again from this list (accepted decline);
+ * `resetFloor` lowers the 50 % floor too (only by hand, --accept-decline).
  */
 export const stampCatalog = (
   previous,
   products,
   today,
-  { resetPeak = false } = {}
+  { resetPeak = false, resetFloor = false } = {}
 ) => {
+  const count = countFiles(products);
   const peakFiles = resetPeak
-    ? countFiles(products)
-    : Math.max(previous.peakFiles ?? 0, countFiles(products));
+    ? count
+    : Math.max(previous.peakFiles ?? 0, count);
+  const floorFiles = resetFloor
+    ? count
+    : Math.max(previous.floorFiles ?? previous.peakFiles ?? 0, count);
   const changed =
     previous.peakFiles !== peakFiles ||
+    (previous.floorFiles ?? previous.peakFiles ?? 0) !== floorFiles ||
     JSON.stringify(previous.products) !== JSON.stringify(products);
   if (changed)
-    return { modifiedAt: today, checkedAt: today, peakFiles, products };
+    return { modifiedAt: today, checkedAt: today, peakFiles, floorFiles, products };
   const age = (Date.parse(today) - Date.parse(previous.checkedAt)) / 86400000;
   return age + RUN_INTERVAL_DAYS > MAX_CHECK_AGE_DAYS
     ? { ...previous, checkedAt: today }
@@ -376,21 +381,34 @@ export const goneFiles = (previous, next) => {
 /** Runs and days a decline must last before it is accepted. */
 const DECLINE_RUNS = 4;
 const DECLINE_DAYS = 21;
-export const NO_DECLINE = Object.freeze({ gone: [], runs: 0, since: null });
+/** A run counts only this many days after the last counted one. */
+const DECLINE_GAP_DAYS = 5;
+export const NO_DECLINE = Object.freeze({
+  gone: [],
+  runs: 0,
+  since: null,
+  last: null,
+});
 
 /**
  * Next state of a held-back decline: counts runs in which exactly the same
- * files are missing; another set starts again. `accept` is true once the
- * decline has lasted DECLINE_RUNS runs over at least DECLINE_DAYS days.
+ * files are missing; another set starts again. A run counts only
+ * DECLINE_GAP_DAYS after the last counted one, so runs by hand do not add up.
+ * `accept` is true once the decline has lasted DECLINE_RUNS counted runs over
+ * at least DECLINE_DAYS days.
  */
 export const trackDecline = (state, gone, today) => {
+  const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
   const same =
     state?.since &&
     state.gone.length === gone.length &&
     state.gone.every((name, i) => name === gone[i]);
-  const next = same
-    ? { gone, runs: state.runs + 1, since: state.since }
-    : { gone, runs: 1, since: today };
+  const last = state?.last ?? state?.since;
+  let next;
+  if (!same) next = { gone, runs: 1, since: today, last: today };
+  else if (daysBetween(last, today) >= DECLINE_GAP_DAYS)
+    next = { gone, runs: state.runs + 1, since: state.since, last: today };
+  else next = { gone, runs: state.runs, since: state.since, last };
   const days = (Date.parse(today) - Date.parse(next.since)) / 86400000;
   return {
     state: next,

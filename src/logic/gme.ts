@@ -52,12 +52,16 @@ export interface PickedBytes {
 export type Verdict =
   | { kind: 'ok' }
   | { kind: 'reject'; reason: 'not-gme' | 'damaged' }
-  | { kind: 'confirm'; reasons: Array<'size' | 'other-id'> };
+  | { kind: 'confirm'; reasons: Array<ConfirmReason> };
+
+export type ConfirmReason = 'size' | 'checksum' | 'other-id';
 
 /**
  * Decides whether a picked file may go onto the pen as the expected catalog file.
- * Not a tiptoi file or damaged (checksum wrong): reject. Complete, but another
- * size or product id than the list says: ask (the file may be newer than the list).
+ * Not a tiptoi file, or checksum wrong and another size (cut off): reject.
+ * Another size or product id than the list says, or a wrong checksum at the
+ * size of the list: ask (the file may be newer than the list, and the checksum
+ * rule is checked on two real files only).
  */
 export const checkPickedFile = async (
   file: PickedBytes,
@@ -65,9 +69,15 @@ export const checkPickedFile = async (
 ): Promise<Verdict> => {
   const header = readHeader(file.header);
   if (!header) return { kind: 'reject', reason: 'not-gme' };
-  if (!(await verifyChecksum(file.chunks()))) return { kind: 'reject', reason: 'damaged' };
-  const reasons: Array<'size' | 'other-id'> = [];
-  if (file.size !== expected.size) reasons.push('size');
+  const checksumOk = await verifyChecksum(file.chunks());
+  const reasons: Array<ConfirmReason> = [];
+  if (file.size !== expected.size) {
+    if (!checksumOk) return { kind: 'reject', reason: 'damaged' };
+    reasons.push('size');
+  } else if (!checksumOk) {
+    // the checksum rule is confirmed on two real files only: ask, do not refuse
+    reasons.push('checksum');
+  }
   if (/^\d+$/.test(expected.id) && header.productId !== Number(expected.id)) {
     reasons.push('other-id');
   }

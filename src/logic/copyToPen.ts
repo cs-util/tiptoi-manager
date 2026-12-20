@@ -29,9 +29,12 @@ export type CopyFailure = 'full' | 'gone' | 'denied' | 'verify' | 'source' | 'ca
  * removed: the new or broken file is gone again;
  * remove-failed: it could not be removed (pen unplugged?);
  * existing-kept: an older file of that name was there and was left alone;
- * it may or may not be complete.
+ * it may or may not be complete;
+ * unverified: the file was written completely, but the read-back did not
+ * finish (cancel, pen gone), so it stays unchecked;
+ * nothing-written: the copy stopped before anything was written.
  */
-export type Cleanup = 'removed' | 'remove-failed' | 'existing-kept';
+export type Cleanup = 'removed' | 'remove-failed' | 'existing-kept' | 'unverified' | 'nothing-written';
 
 export type CopyResult =
   | { ok: true }
@@ -121,7 +124,7 @@ export const copyToPen = async (
     try {
       existing = await step(namesOnPen(dir));
     } catch (e) {
-      return fail(items[0]?.fileName ?? '', e, 'removed');
+      return fail(items[0]?.fileName ?? '', e, 'nothing-written');
     }
     for (const { fileName, blob } of items) {
       const key = fileName.toLowerCase();
@@ -153,9 +156,14 @@ export const copyToPen = async (
         existing.set(key, name);
       } catch (e) {
         if (writable && !written) await within(writable.abort(), cleanupMs);
-        let cleanup: Cleanup = 'existing-kept';
-        if (written || !existed) {
+        let cleanup: Cleanup;
+        if (written && !(e instanceof VerifyError)) {
+          // close() went through: never delete what is now in place
+          cleanup = 'unverified';
+        } else if (written || !existed) {
           cleanup = (await within(dir.removeEntry(name), cleanupMs)) ? 'removed' : 'remove-failed';
+        } else {
+          cleanup = 'existing-kept';
         }
         return fail(fileName, e, cleanup);
       }

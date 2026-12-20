@@ -40,11 +40,12 @@ Repository.
   hält das Skript die neue Liste zurück und merkt sich in `tools/catalog/decline.json`, welche Dateien fehlen. Fehlen
   in vier wöchentlichen Läufen über mindestens drei Wochen genau dieselben Dateien, übernimmt es die Liste und setzt
   `peakFiles` neu. Ein einmaliger Einbruch (kaputte CSV) wird so nie veröffentlicht. Unter der Hälfte der Dateien
-  übernimmt es nie von selbst.
+  übernimmt es nie von selbst; diese Grenze misst sich am höchsten Stand `floorFiles`, den nur eine Übernahme von Hand
+  senkt. Ein Lauf zählt nur, wenn er mindestens 5 Tage nach dem zuletzt gezählten liegt.
 - **Von Hand übernehmen**, wenn der Rückgang sicher echt ist: unter "Actions", "Refresh book list", "Run workflow"
   das Häkchen "Publish a list with fewer files at once" setzen (lokal: `npm run catalog:update -- --accept-decline`).
-  Das übernimmt die Liste sofort, setzt `peakFiles` neu und leert `tools/catalog/decline.json`; unter die Hälfte
-  geht es auch so nicht.
+  Das übernimmt die Liste sofort, setzt `peakFiles` und `floorFiles` neu und leert `tools/catalog/decline.json`; unter die Hälfte
+  geht es auch so nicht (gemessen an der zuletzt veröffentlichten Liste).
 - **Benachrichtigung:** Ein zurückgehaltener oder abgebrochener Lauf endet als fehlgeschlagen. GitHub schickt dann
   eine Mail, bei Zeitplänen an die Person, die den Zeitplan im Workflow zuletzt geändert hat (Einstellung unter
   "Settings, Notifications, Actions").

@@ -21,6 +21,8 @@ import { useInstallPlan } from './useInstallPlan.ts';
 interface Source {
   blob: Blob;
   origin: 'picked' | 'saved';
+  /** Version of the copy: the list's for a fresh download, its own for a kept one. */
+  version: string;
   verdict: Verdict | null; // null while checking
 }
 
@@ -57,22 +59,22 @@ const InstallDialog: React.FC<{ product: Product; onClose: () => void }> = ({ pr
   const { relevant, needed } = plan;
   const plural = relevant.length > 1 ? '.plural' : '';
 
-  const checkInto = (file: GameFile, blob: Blob, origin: Source['origin']) => {
+  const checkInto = (file: GameFile, blob: Blob, origin: Source['origin'], version = file.version) => {
     if (origin === 'saved' && picked.current.has(file.fileName)) return;
     if (origin === 'picked') picked.current.add(file.fileName);
     const isCurrent = latest.current.start(file.fileName);
-    setSources((s) => ({ ...s, [file.fileName]: { blob, origin, verdict: null } }));
+    setSources((s) => ({ ...s, [file.fileName]: { blob, origin, version, verdict: null } }));
     setConfirmed((c) => ({ ...c, [file.fileName]: false }));
     check(blob, file)
       .catch((): Verdict => ({ kind: 'reject', reason: 'not-gme' }))
       .then((verdict) => {
-        if (isCurrent()) setSources((s) => ({ ...s, [file.fileName]: { blob, origin, verdict } }));
+        if (isCurrent()) setSources((s) => ({ ...s, [file.fileName]: { blob, origin, version, verdict } }));
       });
   };
 
   const takeSaved = (file: GameFile) =>
     getFile(file.fileName)
-      .then((saved) => saved && checkInto(file, saved.blob, 'saved'))
+      .then((saved) => saved && checkInto(file, saved.blob, 'saved', saved.version))
       .catch(() => {});
 
   // A kept copy fills in by itself when it matches the list, or when it is the
@@ -119,10 +121,11 @@ const InstallDialog: React.FC<{ product: Product; onClose: () => void }> = ({ pr
       setPhase({ kind: 'failed', result: result as Extract<CopyResult, { ok: false }> });
       return;
     }
-    // a size accepted with "use it anyway" counts as installed from now on
+    // a size accepted with "use it anyway" counts as installed from now on,
+    // unless the copy was older than the list
     for (const f of files) {
-      const { blob } = sources[f.fileName];
-      if (blob.size !== f.size) confirmSize(f, blob.size);
+      const { blob, version } = sources[f.fileName];
+      if (blob.size !== f.size) confirmSize(f, blob.size, version);
     }
     // keep picked files for "My Tiptois"; a full browser storage must not undo the install
     let saveFailed = false;
@@ -313,8 +316,9 @@ const InstallDialog: React.FC<{ product: Product; onClose: () => void }> = ({ pr
                   {failure && (
                     <div className={styles.status} data-testid="install-failed">
                       <Notification type="error">
-                        {formatMessage({ id: `install.failed.${failure.reason}` }, { message: failure.message ?? '' })}{' '}
-                        {formatMessage({ id: `install.cleanup.${failure.cleanup}` }, { fileName: failure.fileName })}
+                        {formatMessage({ id: `install.failed.${failure.reason}` }, { message: failure.message ?? '' })}
+                        {failure.cleanup !== 'nothing-written' &&
+                          ` ${formatMessage({ id: `install.cleanup.${failure.cleanup}` }, { fileName: failure.fileName })}`}
                       </Notification>
                     </div>
                   )}

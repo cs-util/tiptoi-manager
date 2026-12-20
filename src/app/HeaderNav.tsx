@@ -38,8 +38,7 @@ const HeaderNav = ({ className = '' }: { className?: string }) => {
             </p>
             <h2>Quellcode</h2>
             <p>
-              Der Quellcode steht unter der MIT-Lizenz: {link(FORK)} (
-              {link(`${FORK}/blob/main/LICENSE`, 'Lizenz')}).
+              Quellcode: {link(FORK)}. Lizenz: siehe {link(`${FORK}/blob/main/LICENSE`, 'LICENSE')} im Repository.
             </p>
             <h2>Daten</h2>
             <p>

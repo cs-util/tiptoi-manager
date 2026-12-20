@@ -80,5 +80,7 @@
   "install.failed.cancelled": "Kopieren abgebrochen.",
   "install.cleanup.removed": "Die unvollständige Datei wurde gelöscht.",
   "install.cleanup.remove-failed": "Die unvollständige Datei \"{fileName}\" ließ sich nicht löschen; bitte auf dem Stift löschen.",
-  "install.cleanup.existing-kept": "Die Datei \"{fileName}\" auf dem Stift ist evtl. unvollständig, bitte erneut kopieren."
+  "install.cleanup.existing-kept": "Die Datei \"{fileName}\" auf dem Stift ist evtl. unvollständig, bitte erneut kopieren.",
+  "install.check.checksum": "Prüfsumme passt nicht (Datei beschädigt?). Trotzdem verwenden?",
+  "install.cleanup.unverified": "Die Datei \"{fileName}\" wurde geschrieben, aber nicht mehr geprüft. Wenn der Stift sie nicht abspielt, bitte erneut kopieren."
 }

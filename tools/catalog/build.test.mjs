@@ -227,7 +227,7 @@ test('a stable decline is accepted in the fourth weekly run', async (t) => {
     accepted.products.filter((p) => p.gameFiles[0].unavailableSince).length,
     10
   );
-  assert.deepEqual(results[3].state, { gone: [], runs: 0, since: null });
+  assert.deepEqual(results[3].state, { gone: [], runs: 0, since: null, last: null });
 });
 
 // Why: a broken CSV that comes back fine the week after must never reach the
@@ -237,7 +237,7 @@ test('a one-off collapse is held back and forgotten', async (t) => {
   assert.deepEqual(results.map((r) => r.code), [3, 0]);
   assert.equal(results[0].text, first.text);
   assert.equal(results[1].text, first.text);
-  assert.deepEqual(results[1].state, { gone: [], runs: 0, since: null });
+  assert.deepEqual(results[1].state, { gone: [], runs: 0, since: null, last: null });
 });
 
 // Why: "the same files" is the condition; another set restarts the count.
@@ -272,4 +272,28 @@ test('acceptDecline publishes a decline at once, but not below half', async (t) 
   const fewer = await run(t, { [CSV_URL]: csv(names.slice(0, 30)) }, '2026-12-27', start.path, { acceptDecline: true });
   assert.equal(fewer.code, 0);
   assert.equal(JSON.parse(fewer.text).peakFiles, 30);
+});
+
+// Why: each accepted decline lowered the yardstick, so the 50 % floor could
+// walk down step by step; the floor stays at the highest count ever, and only
+// --accept-decline lowers it (review round 2, 2026-12-20).
+test('the 50 % floor does not move with accepted declines', async (t) => {
+  const steps = [
+    ...Array(4).fill(names.slice(0, 30)),
+    ...Array(4).fill(names.slice(0, 21)),
+    ...Array(5).fill(names.slice(0, 15)),
+  ];
+  const { results } = await weekly(t, steps);
+  assert.deepEqual(
+    results.map((r) => r.code),
+    [3, 3, 3, 0, 3, 3, 3, 0, 1, 1, 1, 1, 1]
+  );
+  const after = JSON.parse(results[7].text);
+  assert.equal(after.peakFiles, 21);
+  assert.equal(after.floorFiles, 40);
+
+  // by hand the floor follows
+  const hand = await run(t, { [CSV_URL]: csv(names.slice(0, 15)) }, '2027-06-01', results[0].path, { acceptDecline: true });
+  assert.equal(hand.code, 0);
+  assert.equal(JSON.parse(hand.text).floorFiles, 15);
 });

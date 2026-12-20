@@ -11,7 +11,7 @@
   },
   "homepage": "https://cs-util.github.io/tiptoi-manager/",
   "author": "Nico Martin - https://nico.dev",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
