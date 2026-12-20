@@ -3,7 +3,7 @@
  * (https://cdn.ravensburger.de/db/tiptoi2.csv).
  *
  * The file holds two tables: one firmware row with its own header, then the
- * items. Items that are not .gme files (firmware, a trailer row) are skipped.
+ * items and a trailer row. Items that are not .gme files are skipped.
  */
 
 const COLUMNS = {
@@ -12,6 +12,8 @@ const COLUMNS = {
   url: 'Items._url',
   size: 'Items._fileSize',
 };
+
+const TRAILER = '"",,,,Ravensburger';
 
 /** The file name an address points to; the archive encodes some names twice. */
 export const fileNameFromUrl = (url) => {
@@ -33,6 +35,10 @@ export const parseAudioFiles = (text) => {
   if (start === -1) throw new Error('CSV: header of the item table not found');
   const header = rows[start];
   const column = (row, key) => row[header.indexOf(COLUMNS[key])];
+
+  // Rows can be cut off unnoticed, even inside the size at the very end.
+  if (rows.at(-1).join(',') !== TRAILER)
+    throw new Error('CSV: trailer row missing, the list is incomplete');
 
   const files = new Map();
   for (const row of rows.slice(start + 1)) {

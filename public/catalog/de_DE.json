@@ -1,6 +1,7 @@
 {
   "modifiedAt": "2026-12-20",
   "checkedAt": "2026-12-20",
+  "peakFiles": 321,
   "products": [
     {
       "id": "00237",
@@ -6458,6 +6459,31 @@
         }
       ],
       "shopUrl": "https://www.ravensburger.de/00787/product.html",
+      "gameFiles": [
+        {
+          "fileName": "Der interaktive Globus.gme",
+          "id": "49",
+          "url": "https://cdn.ravensburger.de/db/applications/Der%20interaktive%20Globus.gme",
+          "version": "20160721",
+          "size": 45858788
+        }
+      ]
+    },
+    {
+      "id": "00558",
+      "name": "tiptoi® Der interaktive Globus",
+      "categories": [
+        "Globus"
+      ],
+      "ageFrom": 7,
+      "ageTo": 99,
+      "images": [
+        {
+          "url": "https://ravensburger.cloud/images/produktseiten/210/00558.jpg",
+          "dimension": "210"
+        }
+      ],
+      "shopUrl": "https://www.ravensburger.de/00558/product.html",
       "gameFiles": [
         {
           "fileName": "Der interaktive Globus.gme",

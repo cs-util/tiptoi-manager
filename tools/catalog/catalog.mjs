@@ -15,6 +15,12 @@ const SHOP_HOSTS = ['www.ravensburger.de'];
 const MAX_CHECK_AGE_DAYS = 30;
 const RUN_INTERVAL_DAYS = 7;
 
+/** More new stand-ins than this in one run mean that the source has changed. */
+const MAX_NEW_STAND_INS = 10;
+
+/** Required likeness, both ways, if several files share an audio id. */
+const RENAME_NAME_MATCH = 0.8;
+
 /**
  * Products named after their file because no page was found. They are dropped
  * and looked up again in every run, so the real entry replaces them.
@@ -42,36 +48,110 @@ const newProduct = (id, title, category, gameFiles) => ({
     },
   ],
   shopUrl: `https://www.ravensburger.de/${id}/product.html`,
-  gameFiles,
+  gameFiles: [...gameFiles],
 });
 
+const isMissing = (file) => Boolean(file.unavailableSince);
+
+/** Files by name; a file shared by several products counts once. */
+const filesOf = (products) =>
+  new Map(products.flatMap((p) => p.gameFiles.map((f) => [f.fileName, f])));
+
+export const countFiles = (products) =>
+  [...filesOf(products).values()].filter((file) => !isMissing(file)).length;
+
+/**
+ * Pairs of a missing file and its new name. The audio id decides if only these
+ * two files have it, otherwise the names have to be alike without a rival.
+ */
+const findRenamed = (listed, source, open) => {
+  const alike = (a, b) =>
+    Math.min(nameMatch(a, b), nameMatch(b, a)) >= RENAME_NAME_MATCH;
+  const withId = (files, id) =>
+    [...files.values()].filter((file) => file.id === id);
+
+  const pairs = [];
+  for (const old of listed.values()) {
+    if (!isMissing(old) || !old.id) continue;
+    const sameIdNow = withId(source, old.id);
+    const sameIdBefore = withId(listed, old.id);
+    const isOnlyPair = sameIdNow.length === 1 && sameIdBefore.length === 1;
+    const matches = sameIdNow.filter(
+      (file) =>
+        open.has(file.fileName) &&
+        (isOnlyPair || alike(old.fileName, file.fileName))
+    );
+    if (matches.length === 1) pairs.push([old, matches[0]]);
+  }
+  return pairs.filter(
+    ([, file]) => pairs.filter(([, other]) => other === file).length === 1
+  );
+};
+
+/**
+ * Brings `products` up to date with `files`, the current audio files.
+ *
+ * Nothing is deleted: what the archive knew about a product exists nowhere
+ * else. A file that is no longer published gets the date `unavailableSince`.
+ *
+ * `entries` are the article pages, `indexProblem` says why they are unusable;
+ * `readPage(url)` resolves to the title and file names of a page.
+ */
 export const refreshCatalog = async ({
   products: previous,
   files,
   entries,
+  indexProblem,
   readPage,
+  today,
 }) => {
   const log = [];
   const source = new Map(files.map((file) => [file.fileName, file]));
   const open = new Set(source.keys());
-  const hadFiles = new Set();
 
-  const known = previous
-    .filter((product) => !isStandIn(product))
-    .map((product) => {
-      if (product.gameFiles.length > 0) hadFiles.add(product.id);
-      const gameFiles = [];
-      for (const { fileName, version } of product.gameFiles) {
-        const file = source.get(fileName);
-        open.delete(fileName);
-        if (!file) log.push(`${product.id}: ${fileName} is discontinued`);
-        else if (version && version !== file.version)
+  const oldStandIns = new Set();
+  const known = [];
+  for (const product of previous) {
+    if (isStandIn(product) && source.has(product.gameFiles[0].fileName)) {
+      oldStandIns.add(product.gameFiles[0].fileName);
+      continue;
+    }
+    const gameFiles = product.gameFiles.map((before) => {
+      const { fileName, version } = before;
+      const file = source.get(fileName);
+      open.delete(fileName);
+      if (file) {
+        if (isMissing(before)) log.push(`${product.id}: ${fileName} is back`);
+        else if (version !== file.version)
           log.push(`${product.id}: ${fileName} ${version} -> ${file.version}`);
-        if (file) gameFiles.push(file);
+        return file;
       }
-      return { ...product, gameFiles };
+      if (isMissing(before)) return before;
+      log.push(`${product.id}: ${fileName} is no longer published`);
+      return { ...before, unavailableSince: today };
     });
-  const byId = new Map(known.map((product) => [product.id, product]));
+    known.push({ ...product, gameFiles });
+  }
+
+  const replaceEverywhere = (old, file) => {
+    for (const product of known)
+      product.gameFiles = product.gameFiles.map((f) =>
+        f.fileName === old.fileName ? file : f
+      );
+    open.delete(file.fileName);
+    log.push(`${old.fileName} is now called ${file.fileName}`);
+  };
+  const articles = known.filter((product) => !isStandIn(product));
+  for (const [old, file] of findRenamed(filesOf(articles), source, open))
+    replaceEverywhere(old, file);
+
+  if (indexProblem) {
+    if ([...open].some((name) => !oldStandIns.has(name)))
+      throw new Error(`${indexProblem}, but new files need a title`);
+    log.push(`Warning: ${indexProblem}`);
+  }
+
+  const byId = new Map(articles.map((product) => [product.id, product]));
   const added = [];
 
   let pagesLeft = MAX_PAGES;
@@ -90,28 +170,67 @@ export const refreshCatalog = async ({
   };
   const bestMatch = (entry) =>
     Math.max(0, ...[...open].map((name) => nameMatch(name, entry.name)));
+  const knownOn = (entry) =>
+    entry.articleNumbers.map((id) => byId.get(id)).filter(Boolean);
+  const unknownOn = (entry) =>
+    entry.articleNumbers.filter((id) => !byId.has(id));
 
-  // Articles missing in the list; those that look like a new file come first.
+  /** The page confirms a new name that a shared audio id left undecided. */
+  const replaceMissing = (products, file) => {
+    const old = [...filesOf(products).values()].find(
+      (f) => isMissing(f) && f.id === file.id
+    );
+    if (old) replaceEverywhere(old, file);
+    return Boolean(old);
+  };
+
+  // Article numbers missing in the list; likely new files come first.
   const unknown = entries
-    .filter((entry) => !entry.articleNumbers.some((id) => byId.has(id)))
+    .filter((entry) => unknownOn(entry).length > 0)
     .map((entry) => ({ entry, match: bestMatch(entry) }))
     .sort((a, b) => b.match - a.match)
     .slice(0, MAX_PAGES);
   for (const { entry } of unknown) {
+    if (unknownOn(entry).length === 0) continue;
     const { title, gameFiles } = await openPage(entry);
-    if (!title || gameFiles.length === 0) {
-      log.push(`${entry.name}: no title or no published file, skipped`);
+    const ids = unknownOn(entry);
+    const others = knownOn(entry);
+
+    // Next to known numbers this is usually a new edition with its own file.
+    let own = gameFiles;
+    if (others.length > 0) {
+      const fresh = gameFiles.filter((file) => open.has(file.fileName));
+      const unplaced = fresh.filter((file) => !replaceMissing(others, file));
+      if (unplaced.length > 0) own = unplaced;
+      else if (gameFiles.length > 1) own = [];
+    }
+    if (!title || own.length === 0) {
+      log.push(`${entry.name}: ${ids} skipped, title or file unclear`);
       continue;
     }
-    for (const id of entry.articleNumbers) {
-      if (byId.has(id)) continue;
-      const product = newProduct(id, title, entry.category, [...gameFiles]);
+    for (const id of ids) {
+      const product = newProduct(id, title, entry.category, own);
       byId.set(id, product);
       added.push(product);
       log.push(`${id}: new, "${title}"`);
     }
-    for (const file of gameFiles) open.delete(file.fileName);
+    for (const file of own) open.delete(file.fileName);
   }
+
+  /** Gives a new file to the products of a page; false if it is unclear. */
+  const attach = (products, file) => {
+    if (replaceMissing(products, file)) return true;
+    const names = (p) => p.gameFiles.map((f) => f.fileName).join('/');
+    const incomplete = products.filter((p) => p.gameFiles.some(isMissing));
+    const isOneEdition = new Set(products.map(names)).size === 1;
+    const targets =
+      incomplete.length > 0 ? incomplete : isOneEdition ? products : [];
+    for (const product of targets) {
+      product.gameFiles.push(file);
+      log.push(`${product.id}: additional file ${file.fileName}`);
+    }
+    return targets.length > 0;
+  };
 
   // Files still without a product: a known article may have got a new file.
   const visited = new Set(unknown.map(({ entry }) => entry));
@@ -123,14 +242,16 @@ export const refreshCatalog = async ({
       .sort((a, b) => b.match - a.match)
       .slice(0, MAX_PAGES_PER_FILE);
     for (const { entry } of candidates) {
-      if (pagesLeft === 0 || !open.has(fileName)) break;
+      if (pagesLeft === 0) break;
       visited.add(entry);
       const { gameFiles } = await openPage(entry);
-      for (const file of gameFiles.filter((f) => open.has(f.fileName))) {
-        for (const id of entry.articleNumbers)
-          byId.get(id)?.gameFiles.push(file);
-        open.delete(file.fileName);
-        log.push(`${entry.articleNumbers}: new file ${file.fileName}`);
+      for (const file of gameFiles) {
+        // All candidates are read, as several products can share the new file.
+        if (!open.has(file.fileName) && file.fileName !== fileName) continue;
+        const products = knownOn(entry).filter(
+          (product) => !product.gameFiles.includes(file)
+        );
+        if (attach(products, file)) open.delete(file.fileName);
       }
     }
   }
@@ -140,29 +261,31 @@ export const refreshCatalog = async ({
   }
 
   added.sort((a, b) => (a.id < b.id ? -1 : 1));
-  const kept = known.filter(
-    (product) => product.gameFiles.length > 0 || !hadFiles.has(product.id)
-  );
-  return { products: [...added, ...kept], log };
+  return { products: [...added, ...known], log };
 };
-
-export const countFiles = (products) =>
-  new Set(products.flatMap((p) => p.gameFiles.map((f) => f.fileName))).size;
 
 const isHttpsOn = (hosts, url) => {
   const { protocol, host } = URL.canParse(url) ? new URL(url) : {};
   return protocol === 'https:' && hosts.includes(host);
 };
 
-/** Reasons not to publish the new list; empty if it is fine. */
-export const checkCatalog = (previous, next) => {
+/**
+ * Reasons not to publish the new list; empty if it is fine. `peakFiles`, the
+ * highest number of files so far, catches a decline spread over many runs.
+ */
+export const checkCatalog = (previous, next, peakFiles = 0) => {
   const problems = [];
   const compare = (what, before, after) => {
     if (after === 0 || after < before * MIN_SHARE)
       problems.push(`only ${after} ${what}, previously ${before}`);
   };
   compare('products', previous.length, next.length);
-  compare('files', countFiles(previous), countFiles(next));
+  compare('files', Math.max(countFiles(previous), peakFiles), countFiles(next));
+
+  const before = new Set(previous.map((product) => product.id));
+  const newStandIns = next.filter((p) => isStandIn(p) && !before.has(p.id));
+  if (newStandIns.length > MAX_NEW_STAND_INS)
+    problems.push(`${newStandIns.length} new files without a page`);
 
   const ids = new Set();
   for (const product of next) {
@@ -182,7 +305,7 @@ export const checkCatalog = (previous, next) => {
     for (const { fileName, url, version, size } of product.gameFiles) {
       if (!isHttpsOn(FILE_HOSTS, url))
         complain(`unexpected file address ${url}`);
-      if (!/^[^\\/:*?"<>|]+\.gme$/i.test(fileName))
+      if (!/^[^\\/:*?"<>|\p{Cc}\p{Cf}]+\.gme$/iu.test(fileName))
         complain(`unusable file name ${fileName}`);
       if (!version) complain(`no version for ${fileName}`);
       if (!Number.isInteger(size) || size <= 0)
@@ -194,9 +317,12 @@ export const checkCatalog = (previous, next) => {
 
 /** The list with its dates, or `previous` itself if nothing is to be saved. */
 export const stampCatalog = (previous, products, today) => {
+  const peakFiles = Math.max(previous.peakFiles ?? 0, countFiles(products));
   const changed =
+    previous.peakFiles !== peakFiles ||
     JSON.stringify(previous.products) !== JSON.stringify(products);
-  if (changed) return { modifiedAt: today, checkedAt: today, products };
+  if (changed)
+    return { modifiedAt: today, checkedAt: today, peakFiles, products };
   const age = (Date.parse(today) - Date.parse(previous.checkedAt)) / 86400000;
   return age + RUN_INTERVAL_DAYS > MAX_CHECK_AGE_DAYS
     ? { ...previous, checkedAt: today }

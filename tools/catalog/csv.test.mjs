@@ -20,6 +20,7 @@ test('file names are decoded completely and never throw', () => {
     assert.equal(fileNameFromUrl(BASE + encodeURIComponent(once)), name);
   }
   assert.equal(fileNameFromUrl(BASE + '100%.gme'), '100%.gme');
+  assert.equal(fileNameFromUrl(BASE + 'Wo%CC%88rter.gme'), 'W\u00f6rter.gme');
 });
 
 // Why: firmware rows and the trailer are no audio files, and the name column is
@@ -54,10 +55,24 @@ test('damaged input is rejected', () => {
   const row = `105,20260327,${BASE}WWW%20Zoo.gme,WWW Zoo,47620821`;
   assert.throws(() => parseAudioFiles('<html>Not found</html>'), /header/);
   assert.throws(() => parseAudioFiles(`${HEAD}\n105,2026,https://cdn`), /row/);
+  assert.throws(() => parseAudioFiles(csv('105,2026,https://cdn')), /row/);
   assert.throws(
     () => parseAudioFiles(csv(row.replace('47620821', ''))),
     /size/
   );
+});
+
+// Why: a cut at a line end, or inside the last size, leaves only valid rows;
+// the trailer is the one sign that the list is complete.
+test('a list without its trailer is incomplete', () => {
+  const text = csv(`105,20260327,${BASE}WWW%20Zoo.gme,WWW Zoo,47620821`);
+  const trailer = '"",,,,Ravensburger\n';
+  assert.ok(text.endsWith(trailer));
+  assert.equal(parseAudioFiles(text.replaceAll('\n', '\r\n')).length, 1);
+  for (const cut of [1, 2, 4]) {
+    const end = text.length - trailer.length - cut;
+    assert.throws(() => parseAudioFiles(text.slice(0, end)), /incomplete/);
+  }
 });
 
 // Why: two rows for one file would otherwise depend on the row order.

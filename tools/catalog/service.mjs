@@ -4,6 +4,9 @@
  */
 import { fileNameFromUrl } from './csv.mjs';
 
+export const INDEX_URL =
+  'https://service.ravensburger.de/tiptoi%C2%AE/tiptoi%C2%AE_Audiodateien';
+
 /** Page group on the service site -> category name used in the catalog. */
 const CATEGORIES = {
   Adventskalender: 'Adventskalender',
@@ -51,8 +54,30 @@ const ENTITIES = {
 const decodeEntities = (html) =>
   html.replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, dec, hex, name) => {
     if (name) return ENTITIES[name] ?? all;
-    return String.fromCodePoint(dec ? Number(dec) : parseInt(hex, 16));
+    const code = dec ? Number(dec) : parseInt(hex, 16);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : all;
   });
+
+/** One line without control, direction or zero-width characters. */
+const cleanText = (text) =>
+  text
+    .replace(/\p{Cf}/gu, '')
+    .replace(/[\p{Cc}\s]+/gu, ' ')
+    .trim();
+
+/** Address and decoded path of a link, or null if it is broken or foreign. */
+const readLink = (href) => {
+  try {
+    const url = new URL(decodeEntities(href), INDEX_URL);
+    if (url.origin !== new URL(INDEX_URL).origin) return null;
+    return {
+      url: url.href,
+      path: url.pathname.split('/').map(decodeURIComponent),
+    };
+  } catch {
+    return null;
+  }
+};
 
 /** All article pages linked from the overview, with what their address tells. */
 export const parseIndex = (html) => {
@@ -61,11 +86,10 @@ export const parseIndex = (html) => {
   for (const [, href] of html.matchAll(
     /href="([^"]*_Audiodateien\/[^"/]+\/[^"/]+)"/g
   )) {
-    const url = decodeEntities(href);
-    const [group, name] = url
-      .split('/')
-      .slice(-2)
-      .map((part) => decodeURIComponent(part));
+    const link = readLink(href);
+    if (!link) continue;
+    const { url, path } = link;
+    const [group, name] = path.slice(-2);
     const articleNumbers = name.match(/(?<!\d)\d{5}(?!\d)/g);
     if (articleNumbers) {
       const category =
@@ -81,13 +105,12 @@ export const parseIndex = (html) => {
 
 export const parseArticlePage = (html) => {
   const [, heading = ''] = html.match(/<title>([^<]*)/) ?? [];
-  const title = decodeEntities(heading)
+  const text = cleanText(decodeEntities(heading))
     .replace(/ - Serviceportal Ravensburger\s*$/, '')
     .replace(/(?<!\d)\d{5}(?!\d)(\s*(\/+|,|und)\s*\d{5}(?!\d))*/g, '')
     .replace(/^\s*tiptoi®?\s*/, '')
-    .replace(/^Audiodatei\s+/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/^Audiodatei\s+/, '');
+  const title = cleanText(text);
   const links = html.matchAll(/href="([^"]+\.gme)"/gi);
   const fileNames = [...links].map(([, href]) =>
     fileNameFromUrl(decodeEntities(href))
@@ -115,7 +138,4 @@ export const nameMatch = (fileName, pageName) => {
 };
 
 export const titleFromFileName = (fileName) =>
-  fileName
-    .replace(/\.gme$/i, '')
-    .replace(/[_\s]+/g, ' ')
-    .trim();
+  cleanText(fileName.replace(/\.gme$/i, '').replace(/_/g, ' '));

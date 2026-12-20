@@ -38,6 +38,38 @@ test('the index yields one entry per article page', () => {
   assert.deepEqual(unnumbered, []);
 });
 
+// Why: one broken link in the page text must not hide all other books, and
+// addresses from elsewhere must never be requested.
+test('broken and foreign links are skipped one by one', () => {
+  const path = (name) => `Audiodateien_tiptoi%C2%AE_Spiele/${name}`;
+  const { entries } = parseIndex(
+    [
+      link(path('Vorher_11111')),
+      link(path('Kaputt%ZZ_12345')),
+      link(path('Kaputt&#9999999999;_12345')),
+      link(path('Kaputt&#xFFFFFFFF;_12345')),
+      ...[
+        'https://evil.example',
+        'https://evilservice.ravensburger.de',
+        'http://service.ravensburger.de',
+      ].map((site) =>
+        link(path('Fremd_12345')).replace(
+          'https://service.ravensburger.de',
+          site
+        )
+      ),
+      link(path('Nachher_22222')).replace(
+        'https://service.ravensburger.de',
+        ''
+      ),
+    ].join('')
+  );
+  assert.deepEqual(
+    entries.map((e) => e.url),
+    [`${ROOT}/${path('Vorher_11111')}`, `${ROOT}/${path('Nachher_22222')}`]
+  );
+});
+
 // Why: the three known pages without a number are covered by the archive; any
 // further one has to show up in the log.
 test('pages without an article number are reported unless listed as known', () => {
@@ -85,6 +117,23 @@ test('an article page yields a clean title and its audio files', () => {
     'Wissen & Quizzen: Körper'
   );
   assert.equal(parseArticlePage('<p>error</p>').title, '');
+  assert.equal(
+    page('tiptoi® A &unknown; &#9999999999; 12345').title,
+    'A &unknown; &#9999999999;'
+  );
+});
+
+// Why: direction overrides and zero-width characters can disguise a title.
+test('titles contain no control characters', () => {
+  const title = (text) =>
+    parseArticlePage(`<title>${text} - Serviceportal Ravensburger</title>`)
+      .title;
+  assert.equal(
+    title('\u200Etiptoi® &#x202E;Zoo\u0007 im&#8203;mer\u2066 da 12345'),
+    'Zoo immer da'
+  );
+  assert.equal(title('tiptoi® &#x202E;&#8203; 12345'), '');
+  assert.equal(titleFromFileName('Zoo\u202E_da.gme'), 'Zoo da');
 });
 
 // Why: file names spell umlauts out, page names do not.
