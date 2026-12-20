@@ -1,15 +1,10 @@
-import {
-  Button,
-  /* Tooltip*/
-} from '@theme';
+import { Button } from '@theme';
 import React from 'react';
+import { useIntl } from 'react-intl';
 
-import FileFinderInstall from '@app/FileFinder/FileFinderInstall.tsx';
-import {
-  /*useDirHandle,*/
-  usePenFiles,
-} from '@app/FilesContext.tsx';
-import { ProductI } from '@app/catalog/types.ts';
+import { useOpenInstall } from '@app/Install/InstallContext.tsx';
+import { useInstallPlan } from '@app/Install/useInstallPlan.ts';
+import { Product } from '@app/catalog/types.ts';
 
 import cn from '@utils/classnames.ts';
 
@@ -17,31 +12,15 @@ import styles from './FileFinderProduct.module.css';
 
 const FileFinderProduct: React.FC<{
   className?: string;
-  product: ProductI;
+  product: Product;
 }> = ({ className = '', product }) => {
-  const [showModal, setShowModal] = React.useState<boolean>(false);
-  const { files } = usePenFiles();
-
-  const gameFile = React.useMemo(
-    () => (product.gameFiles.length >= 1 ? product.gameFiles[0] : null),
-    [product.gameFiles]
-  );
-
-  const alreadyInstalled = React.useMemo<boolean>(() => {
-    if (!gameFile) {
-      return false;
-    }
-    const parts = gameFile.url.split('/');
-    const gameFileName = parts[parts.length - 1];
-    const installedFiles = files.reduce(
-      (acc, file) => [...acc, encodeURI(file.name)],
-      []
-    );
-    return installedFiles.indexOf(gameFileName) !== -1;
-  }, [gameFile, files]);
+  const openInstall = useOpenInstall();
+  const { formatMessage } = useIntl();
+  // a kept copy makes a book Ravensburger no longer offers installable again
+  const { state } = useInstallPlan(product);
 
   return (
-    <div className={cn(className, styles.root)}>
+    <div className={cn(className, styles.root)} data-product={product.id} data-state={state}>
       {product.images.length !== 0 && (
         <img
           className={styles.img}
@@ -50,25 +29,17 @@ const FileFinderProduct: React.FC<{
           loading="lazy"
         />
       )}
-      {showModal && (
-        <FileFinderInstall
-          onClose={() => setShowModal(false)}
-          product={product}
-        />
-      )}
       <p className={styles.title}>{product.name}</p>
-
-      {gameFile && (
-        <Button
-          className={styles.download}
-          icon="download"
-          size="small"
-          onClick={() => setShowModal(true)}
-          disabled={alreadyInstalled}
-        >
-          {alreadyInstalled ? 'Installed' : 'Download'}
-        </Button>
-      )}
+      <Button
+        className={styles.download}
+        icon={state === 'installed' ? null : 'download'}
+        size="small"
+        layout={state === 'installed' ? 'ghost' : 'solid'}
+        onClick={() => openInstall(product)}
+        disabled={state === 'unavailable'}
+      >
+        {formatMessage({ id: `product.state.${state}` })}
+      </Button>
     </div>
   );
 };

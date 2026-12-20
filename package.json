@@ -4,16 +4,24 @@
   "description": "A software to manage tiptoi audio files",
   "repository": {
     "type": "git",
-    "url": "git@github.com:nico-martin/tiptoi-manager.git"
+    "url": "git+https://github.com/cs-util/tiptoi-manager.git"
   },
+  "bugs": {
+    "url": "https://github.com/cs-util/tiptoi-manager/issues"
+  },
+  "homepage": "https://cs-util.github.io/tiptoi-manager/",
   "author": "Nico Martin - https://nico.dev",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
-    "generate-pwa-assets": "pwa-assets-generator"
+    "generate-pwa-assets": "pwa-assets-generator",
+    "catalog:update": "node tools/catalog/build.mjs",
+    "catalog:test": "node --test \"tools/catalog/*.test.mjs\"",
+    "test": "node --test \"src/logic/*.test.ts\" \"tools/catalog/*.test.mjs\"",
+    "test:app": "node --test \"src/logic/*.test.ts\""
   },
   "dependencies": {
     "@popperjs/core": "^2.11.8",

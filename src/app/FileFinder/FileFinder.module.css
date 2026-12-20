@@ -12,7 +12,11 @@
 
 .list {
   display: grid;
-  grid: auto / repeat(4, 1fr);
+  grid: auto / repeat(4, minmax(0, 1fr));
+
+  @mixin mobile {
+    grid: auto / repeat(2, minmax(0, 1fr));
+  }
   grid-gap: var(--space-grid);
   margin-bottom: var(--space-grid-half);
 }

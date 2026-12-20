@@ -13,4 +13,9 @@ body {
   right: 0;
   left: 0;
   top: 0;
+
+  /* phones: the page scrolls as a whole (see App.module.css) */
+  @mixin mobile {
+    position: static;
+  }
 }

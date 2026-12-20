@@ -1,17 +1,23 @@
 import { DBSchema, openDB } from 'idb';
 
-import { IDB_NAME, IDB_STORE_FILES } from './constants.ts';
-import { SavedProduct } from './gmeFilesDB.ts';
+import { IDB_NAME, IDB_STORE_BLOBS, IDB_STORE_LEGACY } from './constants.ts';
+import { SavedFile } from './gmeFilesDB.ts';
 
 interface TipToiDB extends DBSchema {
-  [IDB_STORE_FILES]: {
+  [IDB_STORE_BLOBS]: {
     key: string;
-    value: SavedProduct;
+    value: SavedFile;
   };
 }
 
-export const dbPromise = openDB<TipToiDB>(IDB_NAME, 1, {
+export const dbPromise = openDB<TipToiDB>(IDB_NAME, 2, {
   upgrade(db) {
-    db.createObjectStore(IDB_STORE_FILES);
+    const names = db.objectStoreNames as unknown as DOMStringList;
+    if (names.contains(IDB_STORE_LEGACY)) {
+      db.deleteObjectStore(IDB_STORE_LEGACY as any);
+    }
+    if (!names.contains(IDB_STORE_BLOBS)) {
+      db.createObjectStore(IDB_STORE_BLOBS);
+    }
   },
 });

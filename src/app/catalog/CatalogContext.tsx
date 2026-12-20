@@ -1,13 +1,10 @@
 import React from 'react';
 
-import { useLocalStorage } from '@app/storage/StorageContext.tsx';
+import { LS_CATALOG } from '@app/storage/constants.ts';
 
-import { apiGet } from '@utils/api/apiFetch.ts';
-import { API_BASE } from '@utils/api/constants.ts';
-
-import { useIntlContext } from '../../intl/IntlContext.tsx';
-import { getLanguageISO } from '../../intl/functions.ts';
-import { Catalog, ProductI } from './types.ts';
+import { loadCatalog } from '../../logic/catalog.ts';
+import { normalizeFileName } from '../../logic/names.ts';
+import { Product } from './types.ts';
 
 export enum STATE {
   IDLE = 'idle',
@@ -16,88 +13,87 @@ export enum STATE {
   SUCCESS = 'success',
 }
 
-const CatalogContext = React.createContext<{
+interface CatalogContextValue {
   state: STATE;
-  products: Array<ProductI>;
+  products: Array<Product>;
   productCategories: Array<string>;
-  gmeFilesIndices: Record<string, number>;
-}>({
+  /** Normalized file name -> products that use the file. */
+  productsByFile: Record<string, Array<Product>>;
+  /** Why the list is missing (state ERROR). */
+  errorReason?: 'empty' | 'failed';
+  /** Set when the list on screen is the stored copy. */
+  warning?: 'network-failed' | 'network-empty';
+  modifiedAt?: string;
+  reload: () => void;
+}
+
+const CatalogContext = React.createContext<CatalogContextValue>({
   state: STATE.IDLE,
-  products: null,
-  productCategories: null,
-  gmeFilesIndices: null,
+  products: [],
+  productCategories: [],
+  productsByFile: {},
+  reload: () => {},
 });
+
+/** The list lives next to the page; every language gets the German list. */
+const CATALOG_URL = `${import.meta.env.BASE_URL}catalog/de_DE.json`;
+
+const fetchCatalog = async () => {
+  // no-cache: revalidate with the server, so a refreshed list arrives at once
+  const response = await fetch(CATALOG_URL, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
 
 export const CatalogContextProvider: React.FC<{
   children: React.ReactElement;
 }> = ({ children }) => {
-  const { language } = useIntlContext();
-  const [catalog, setCatalog] = React.useState<Catalog>(null);
-  const [state, setState] = React.useState<STATE>(STATE.IDLE);
+  const [value, setValue] = React.useState<Omit<CatalogContextValue, 'productCategories' | 'productsByFile' | 'reload'>>({
+    state: STATE.IDLE,
+    products: [],
+  });
 
-  const { setLocalItem, getLocalItem } = useLocalStorage();
-
-  const languageISO = React.useMemo(() => getLanguageISO(language), [language]);
-
-  const loadCatalog = async (languageISO: string) => {
-    setState(STATE.LOADING);
-    try {
-      const stored = await getLocalItem(`catalog-${languageISO}`);
-      if (stored) {
-        setCatalog(JSON.parse(stored));
-        setState(STATE.SUCCESS);
-        return;
-      }
-      const catalog = await apiGet<Catalog>(
-        `${API_BASE}api/getCatalog.php?language=${languageISO}`
-      );
-      await setLocalItem(`catalog-${languageISO}`, JSON.stringify(catalog));
-      setCatalog(catalog);
-      setState(STATE.SUCCESS);
-    } catch (e) {
-      setState(STATE.ERROR);
+  const load = React.useCallback(async () => {
+    setValue((v) => ({ ...v, state: STATE.LOADING }));
+    const result = await loadCatalog({
+      fetchCatalog,
+      readStored: () => window.localStorage.getItem(LS_CATALOG),
+      writeStored: (json) => window.localStorage.setItem(LS_CATALOG, json),
+    });
+    if (result.status === 'ok') {
+      setValue({
+        state: STATE.SUCCESS,
+        products: result.products,
+        warning: result.warning,
+        modifiedAt: result.modifiedAt,
+      });
+    } else {
+      setValue({ state: STATE.ERROR, products: [], errorReason: result.reason });
     }
-  };
-
-  const products: Array<ProductI> = React.useMemo(
-    () => catalog?.products || [],
-    [catalog]
-  );
-
-  const productCategories: Array<string> = React.useMemo(
-    () =>
-      products
-        .reduce((acc, product) => [...acc, ...product.categories], [])
-        .reduce(
-          (acc, product) => (acc.includes(product) ? acc : [...acc, product]),
-          []
-        ),
-    [products]
-  );
-
-  const gmeFilesIndices: Record<string, number> = React.useMemo(
-    () =>
-      products.reduce(
-        (acc, product, index) => ({
-          ...acc,
-          ...product.gameFiles.reduce(
-            (acc, file) => ({ ...acc, [file.url.split('/').pop()]: index }),
-            {}
-          ),
-        }),
-        {}
-      ),
-    [products]
-  );
+  }, []);
 
   React.useEffect(() => {
-    loadCatalog(languageISO);
-  }, [languageISO]);
+    load();
+  }, [load]);
+
+  const productCategories = React.useMemo(
+    () => [...new Set(value.products.flatMap((p) => p.categories))],
+    [value.products]
+  );
+
+  const productsByFile = React.useMemo(() => {
+    const map: Record<string, Array<Product>> = {};
+    for (const product of value.products) {
+      for (const file of product.gameFiles) {
+        const key = normalizeFileName(file.fileName);
+        (map[key] ||= []).push(product);
+      }
+    }
+    return map;
+  }, [value.products]);
 
   return (
-    <CatalogContext.Provider
-      value={{ state, products, productCategories, gmeFilesIndices }}
-    >
+    <CatalogContext.Provider value={{ ...value, productCategories, productsByFile, reload: load }}>
       {children}
     </CatalogContext.Provider>
   );

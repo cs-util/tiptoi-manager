@@ -16,7 +16,7 @@ const FileFinderForm: React.FC<{
   return (
     <div className={styles.root}>
       <input
-        onKeyUp={(e) => setSearchTerm((e.target as HTMLInputElement).value)}
+        onChange={(e) => setSearchTerm(e.target.value)}
         name="searchTerm"
         id="searchTerm"
         type="text"

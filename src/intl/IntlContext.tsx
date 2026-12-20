@@ -2,7 +2,7 @@ import Cookies from 'cookies-ts';
 import React from 'react';
 import { IntlProvider } from 'react-intl';
 
-import { COOKIE_NAME, MESSAGES } from './constants.ts';
+import { COOKIE_NAME, MESSAGES, defaultLanguage } from './constants.ts';
 import { Language } from './types.ts';
 
 const cookies = new Cookies();
@@ -12,7 +12,7 @@ const IntlContext = React.createContext<{
   setLanguage: (language: Language) => void;
   languages: Array<Language>;
 }>({
-  language: Object.keys(MESSAGES)[0],
+  language: 'de',
   setLanguage: () => {},
   languages: Object.keys(MESSAGES),
 });
@@ -20,9 +20,7 @@ const IntlContext = React.createContext<{
 export const IntlContextProvider: React.FC<{
   children: React.ReactElement;
 }> = ({ children }) => {
-  const [language, setLanguage] = React.useState<string>(
-    Object.keys(MESSAGES)[0]
-  );
+  const [language, setLanguage] = React.useState<string>(defaultLanguage);
 
   const messages = React.useMemo<Record<string, string>>(
     () => MESSAGES[language],
@@ -31,7 +29,7 @@ export const IntlContextProvider: React.FC<{
 
   React.useEffect(() => {
     const cookie = cookies.get(COOKIE_NAME);
-    cookie && setLanguage(cookie);
+    cookie && cookie in MESSAGES && setLanguage(cookie);
   }, []);
 
   return (

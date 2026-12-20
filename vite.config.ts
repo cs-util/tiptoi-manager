@@ -15,6 +15,9 @@ import app from './app.json';
 
 dotenv.config();
 
+/** The site lives at https://cs-util.github.io/tiptoi-manager/ (GitHub Pages). */
+const BASE = '/tiptoi-manager/';
+
 const icons = [
   ...app.iconSizes.map((size) => ({
     src: `fav/icon/pwa-${size}x${size}.png`,
@@ -40,6 +43,7 @@ const icons = [
 ];
 
 export default defineConfig({
+  base: BASE,
   css: {
     postcss: {
       plugins: [
@@ -53,10 +57,10 @@ export default defineConfig({
     },
   },
   server: {
-    https: {
+    https: process.env.SSL_KEY && process.env.SSL_CRT ? {
       key: fs.readFileSync(process.env.SSL_KEY),
       cert: fs.readFileSync(process.env.SSL_CRT),
-    },
+    } : false,
     port: Number(process.env.PORT) || 3000,
   },
   plugins: [
@@ -72,15 +76,20 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: false,
       },
+      // fonts and icons too, so the page looks the same offline; the book list is
+      // not precached, it always comes from the network first
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
+      },
       manifest: {
         name: app.title,
         short_name: app.short,
         description: app.description,
         theme_color: app.color,
         background_color: app.colorbkg,
-        start_url: '/',
-        scope: '/',
-        id: '/',
+        start_url: BASE,
+        scope: BASE,
+        id: BASE,
         icons,
       },
     }),

@@ -1,51 +1,28 @@
-import { Button, Tooltip } from '@theme';
+import { Button } from '@theme';
 import React from 'react';
+import { useIntl } from 'react-intl';
 
-import { useDirHandle, usePenFiles } from '@app/FilesContext.tsx';
-import { SavedProduct } from '@app/storage/gmeFilesDB.ts';
+import { useOpenInstall } from '@app/Install/InstallContext.tsx';
+import { useInstallPlan } from '@app/Install/useInstallPlan.ts';
+import { Product } from '@app/catalog/types.ts';
+import { useGmeFileStore } from '@app/storage/StorageContext.tsx';
 
 import cn from '@utils/classnames.ts';
-import { writeFile } from '@utils/fileSystem.ts';
-import { stringToBlob } from '@utils/functions.ts';
 
 import styles from './MyTiptoisProduct.module.css';
 
 const MyTiptoisProduct: React.FC<{
   className?: string;
-  product: SavedProduct;
+  product: Product;
 }> = ({ className = '', product }) => {
-  const { files } = usePenFiles();
-  const tooltipRef = React.useRef<HTMLButtonElement>(null);
-  const [dirHandle] = useDirHandle();
-  const [pending, setPending] = React.useState<boolean>(false);
-  const { reloadFiles } = usePenFiles();
-
-  const alreadyInstalled = React.useMemo<boolean>(() => {
-    if (!product.audioFile) {
-      return false;
-    }
-    const parts = product.audioFile.url.split('/');
-    const gameFileName = parts[parts.length - 1];
-    const installedFiles = files.reduce(
-      (acc, file) => [...acc, encodeURI(file.name)],
-      []
-    );
-    return installedFiles.indexOf(gameFileName) !== -1;
-  }, [product.audioFile, files]);
-
-  const write = async () => {
-    setPending(true);
-    const blob = stringToBlob(product.audioFile.fileContent);
-    writeFile(dirHandle, product.audioFile.fileName, blob)
-      .then(() => reloadFiles())
-      .catch(() =>
-        alert('something went wrong. Please close the modal and try again')
-      )
-      .finally(() => setPending(false));
-  };
+  const { savedFiles, deleteFile } = useGmeFileStore();
+  const openInstall = useOpenInstall();
+  const { formatMessage } = useIntl();
+  const { state } = useInstallPlan(product);
+  const kept = product.gameFiles.filter((f) => savedFiles.some((s) => s.fileName === f.fileName));
 
   return (
-    <div className={cn(className, styles.root)}>
+    <div className={cn(className, styles.root)} data-product={product.id} data-state={state}>
       {product.images.length !== 0 && (
         <img
           className={styles.img}
@@ -55,21 +32,25 @@ const MyTiptoisProduct: React.FC<{
         />
       )}
       <p className={styles.title}>{product.name}</p>
-      {!dirHandle && (
-        <Tooltip tooltipRef={tooltipRef} maxWidth={300}>
-          Please connect your pen to install files.
-        </Tooltip>
-      )}
-      <span ref={tooltipRef} className={styles.installWrapper}>
+      <span className={styles.installWrapper}>
         <Button
           className={styles.install}
           icon="save"
           size="small"
-          onClick={() => write()}
-          loading={pending}
-          disabled={alreadyInstalled || !dirHandle || pending}
+          onClick={() => openInstall(product)}
+          layout={state === 'installed' ? 'ghost' : 'solid'}
         >
-          {alreadyInstalled ? 'Installed' : 'Install'}
+          {state === 'installed'
+            ? formatMessage({ id: 'product.state.installed' })
+            : formatMessage({ id: 'my.install' })}
+        </Button>
+        <Button
+          size="small"
+          layout="ghost"
+          color="black"
+          onClick={() => Promise.all(kept.map((f) => deleteFile(f.fileName))).catch(() => {})}
+        >
+          {formatMessage({ id: 'my.delete' })}
         </Button>
       </span>
     </div>
