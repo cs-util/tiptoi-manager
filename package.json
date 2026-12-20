@@ -4,8 +4,12 @@
   "description": "A software to manage tiptoi audio files",
   "repository": {
     "type": "git",
-    "url": "git@github.com:nico-martin/tiptoi-manager.git"
+    "url": "git+https://github.com/cs-util/tiptoi-manager.git"
   },
+  "bugs": {
+    "url": "https://github.com/cs-util/tiptoi-manager/issues"
+  },
+  "homepage": "https://cs-util.github.io/tiptoi-manager/",
   "author": "Nico Martin - https://nico.dev",
   "license": "MIT",
   "scripts": {

@@ -6,120 +6,53 @@ import { appTitle } from '@utils/constants';
 
 import styles from './HeaderNav.module.css';
 
-type Menu = 'credits' | 'legal';
+const ORIGINAL = 'https://github.com/nico-martin/tiptoi-manager';
+const FORK = 'https://github.com/cs-util/tiptoi-manager';
 
-const NAVIGATION: Record<Menu, string> = {
-  legal: 'legal',
-  credits: 'credits',
-};
+const link = (href: string, text: string = href) => (
+  <a href={href} target="_blank" rel="noreferrer noopener">
+    {text}
+  </a>
+);
 
+/** "Über diese Seite": thanks to the original project and where the files come from. */
 const HeaderNav = ({ className = '' }: { className?: string }) => {
-  const [activeBox, setActiveBox] = React.useState<Menu>(null);
+  const [open, setOpen] = React.useState<boolean>(false);
 
   return (
-    <React.Fragment>
-      <nav className={cn(className, styles.root)}>
-        {Object.entries(NAVIGATION).map(([key, title]) => (
-          <Button
-            className={cn(styles.element)}
-            onClick={() => setActiveBox(key as Menu)}
-            color="black"
-            layout="ghost"
-            key={key}
-          >
-            {title}
-          </Button>
-        ))}
-        {activeBox === 'credits' && (
-          <PortalBox close={() => setActiveBox(null)} title="Credits">
-            <div className={styles.content}>
-              <p>
-                <b>{appTitle}</b> is a project by Nico Martin:{' '}
-                <a
-                  href="https://nico.dev"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  https://nico.dev
-                </a>
-              </p>
-              <h2>Fonts</h2>
-              <ul>
-                <li>
-                  App:{' '}
-                  <a
-                    rel="noreferrer noopener"
-                    href="https://fonts.google.com/specimen/Roboto"
-                    target="_blank"
-                  >
-                    Roboto
-                  </a>{' '}
-                  by{' '}
-                  <a
-                    href="https://fonts.google.com/?query=Christian+Robertson"
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    Christian Robertson (Google Fonts)
-                  </a>
-                </li>
-              </ul>
-
-              <h2>Dependencies</h2>
-
-              <p>
-                <a href="https://github.com/nico-martin/tiptoi-manager/blob/main/package.json">
-                  https://github.com/nico-martin/tiptoi-manager/blob/main/package.json
-                </a>
-              </p>
-
-              <h2>Open Source</h2>
-              <p>
-                The directory is publicly available on GitHub and is{' '}
-                <a
-                  href="https://github.com/nico-martin/tiptoi-manager/blob/main/LICENSE"
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  licensed under an open source license
-                </a>
-                . Just like most of my projects.
-              </p>
-              <p>
-                <a href="https://github.com/nico-martin/tiptoi-manager/">
-                  https://github.com/nico-martin/tiptoi-manager/
-                </a>
-              </p>
-            </div>
-          </PortalBox>
-        )}
-        {activeBox === 'legal' && (
-          <PortalBox close={() => setActiveBox(null)} title="Legal">
-            <div className={styles.content}>
-              <h2>Privacy</h2>
-              <p>
-                This website does not collect any personal data besides what is
-                technically required.
-              </p>
-              <h2>Contact</h2>
-              <p>
-                <strong>Nico Martin</strong>
-                <br />
-                Say Hello GmbH
-                <br />
-                Thunstrasse 4<br />
-                CH-3700 Spiez
-                <br />
-                Switzerland
-              </p>
-              <p>
-                <a href="mailto:nico@sayhello.ch">nico@sayhello.ch</a>
-              </p>
-            </div>
-          </PortalBox>
-        )}
-      </nav>
-    </React.Fragment>
+    <nav className={cn(className, styles.root)}>
+      <Button className={cn(styles.element)} onClick={() => setOpen(true)} color="black" layout="ghost">
+        Über diese Seite
+      </Button>
+      {open && (
+        <PortalBox close={() => setOpen(false)} title="Über diese Seite">
+          <div className={styles.content} data-testid="credits">
+            <p>
+              <b>{appTitle}</b> ist keine Seite von Ravensburger. tiptoi® ist eine eingetragene Marke von Ravensburger.
+              Die Audiodateien lädt der Browser direkt von den Servern von Ravensburger.
+            </p>
+            <h2>Danke</h2>
+            <p>
+              Diese Seite beruht auf dem Tiptoi Manager von Nico Martin ({link(ORIGINAL)}). Vielen Dank für das
+              Originalprojekt.
+            </p>
+            <h2>Quellcode</h2>
+            <p>
+              Der Quellcode steht unter der MIT-Lizenz: {link(FORK)} (
+              {link(`${FORK}/blob/main/LICENSE`, 'Lizenz')}).
+            </p>
+            <h2>Daten</h2>
+            <p>
+              Die Seite hat keinen eigenen Server. Gespeicherte Dateien und Einstellungen bleiben in diesem Browser.
+            </p>
+            <h2>Schrift</h2>
+            <p>
+              {link('https://fonts.google.com/specimen/Roboto', 'Roboto')} von Christian Robertson (Google Fonts)
+            </p>
+          </div>
+        </PortalBox>
+      )}
+    </nav>
   );
 };
 
