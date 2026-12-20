@@ -7,9 +7,9 @@ import FileFinder from '@app/FileFinder/FileFinder.tsx';
 import MyTiptois from '@app/FileFinder/MyTiptois.tsx';
 import { FilesContextProvider } from '@app/FilesContext';
 import Header from '@app/Header';
+import { InstallContextProvider } from '@app/Install/InstallContext.tsx';
 import Pen from '@app/Pen/Pen.tsx';
 import { CatalogContextProvider } from '@app/catalog/CatalogContext.tsx';
-import { MyTiptoisContextProvider } from '@app/catalog/MyTiptoisContext.tsx';
 import { StorageContextProvider } from '@app/storage/StorageContext.tsx';
 
 import cn from '@utils/classnames.ts';
@@ -75,9 +75,9 @@ root &&
       <StorageContextProvider>
         <CatalogContextProvider>
           <FilesContextProvider>
-            <MyTiptoisContextProvider>
+            <InstallContextProvider>
               <App />
-            </MyTiptoisContextProvider>
+            </InstallContextProvider>
           </FilesContextProvider>
         </CatalogContextProvider>
       </StorageContextProvider>

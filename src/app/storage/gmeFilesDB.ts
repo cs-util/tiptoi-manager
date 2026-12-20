@@ -1,34 +1,35 @@
-import { ProductImageI } from '@app/catalog/types.ts';
-import { IDB_STORE_FILES } from '@app/storage/constants.ts';
-
-import { base64Content, mimeType } from '@utils/functions.ts';
-
+import { IDB_STORE_BLOBS } from './constants.ts';
 import { dbPromise } from './db.ts';
 
-export interface SavedProduct {
-  name: string;
-  images: Array<ProductImageI>;
-  audioFile: {
-    fileName: string;
-    fileContent: [base64Content, mimeType];
-    url: string;
-    version: string;
-  };
+/** A .gme file kept in the browser, keyed by its catalog file name. */
+export interface SavedFile {
+  fileName: string;
+  blob: Blob;
+  size: number;
+  version: string;
+  savedAt: string;
 }
 
-type ValueType = SavedProduct;
+export type SavedFileInfo = Omit<SavedFile, 'blob'>;
 
-export const get = async (key: string): Promise<ValueType> =>
-  (await dbPromise).get(IDB_STORE_FILES, key);
+export const get = async (fileName: string): Promise<SavedFile | undefined> =>
+  (await dbPromise).get(IDB_STORE_BLOBS, fileName);
 
-export const set = async (key: string, val: ValueType) =>
-  (await dbPromise).put(IDB_STORE_FILES, val, key);
+export const set = async (file: SavedFile) =>
+  (await dbPromise).put(IDB_STORE_BLOBS, file, file.fileName);
 
-export const del = async (key: string): Promise<void> =>
-  (await dbPromise).delete(IDB_STORE_FILES, key);
+export const del = async (fileName: string): Promise<void> =>
+  (await dbPromise).delete(IDB_STORE_BLOBS, fileName);
 
-export const clear = async (): Promise<void> =>
-  (await dbPromise).clear(IDB_STORE_FILES);
-
-export const getKeys = async (): Promise<Array<string>> =>
-  (await dbPromise).getAllKeys(IDB_STORE_FILES);
+/** Name, size and version of every saved file, without reading the blobs into memory. */
+export const list = async (): Promise<Array<SavedFileInfo>> => {
+  const db = await dbPromise;
+  const out: Array<SavedFileInfo> = [];
+  let cursor = await db.transaction(IDB_STORE_BLOBS).store.openCursor();
+  while (cursor) {
+    const { fileName, size, version, savedAt } = cursor.value;
+    out.push({ fileName, size, version, savedAt });
+    cursor = await cursor.continue();
+  }
+  return out;
+};

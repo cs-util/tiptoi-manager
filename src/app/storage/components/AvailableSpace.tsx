@@ -15,7 +15,7 @@ const AvailableSpace: React.FC<{ className?: string }> = ({
   const [modal, setModal] = React.useState<boolean>(false);
   const { formatMessage } = useIntl();
   const percentage = (100 - (usedSpace / totalSpace) * 100).toFixed(2);
-  const { fileKeys } = useGmeFileStore();
+  const { savedFiles } = useGmeFileStore();
 
   return (
     <div className={cn(className, styles.root)}>
@@ -65,14 +65,14 @@ const AvailableSpace: React.FC<{ className?: string }> = ({
               )}
             />
             <p className={styles.progressBarText}>
-              {fileKeys.length === 1
+              {savedFiles.length === 1
                 ? formatMessage(
                     { id: 'storage.filesSaved' },
-                    { filesCount: fileKeys.length }
+                    { filesCount: savedFiles.length }
                   )
                 : formatMessage(
                     { id: 'storage.filesSaved.plural' },
-                    { filesCount: fileKeys.length }
+                    { filesCount: savedFiles.length }
                   )}
             </p>
           </div>

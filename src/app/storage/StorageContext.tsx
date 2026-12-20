@@ -1,10 +1,12 @@
 import React from 'react';
 
 import {
-  SavedProduct,
-  get as getGme,
-  getKeys as getGmeKeys,
-  set as setGme,
+  SavedFile,
+  SavedFileInfo,
+  del as delSaved,
+  get as getSaved,
+  list as listSaved,
+  set as setSaved,
 } from '@app/storage/gmeFilesDB.ts';
 
 interface Space {
@@ -15,28 +17,24 @@ interface Space {
 }
 
 interface Files {
-  fileKeys: Array<string>;
-  getFile: (key: string) => Promise<SavedProduct>;
-  setFile: (key: string, file: SavedProduct) => Promise<void>;
+  savedFiles: Array<SavedFileInfo>;
+  getFile: (fileName: string) => Promise<SavedFile | undefined>;
+  /** Rejects if the browser storage is full; callers treat that as non-fatal. */
+  saveFile: (file: SavedFile) => Promise<void>;
+  deleteFile: (fileName: string) => Promise<void>;
 }
 
-interface LocalStorage {
-  setLocalItem: (key: string, value: string) => Promise<void>;
-  getLocalItem: (key: string) => string;
-}
-
-interface Context extends Files, LocalStorage, Space {}
+interface Context extends Files, Space {}
 
 const StorageContext = React.createContext<Context>({
   totalSpace: 0,
   usedSpace: 0,
   persisted: false,
-  persist: () => new Promise((resolve) => resolve()),
-  setLocalItem: () => new Promise((resolve) => resolve()),
-  getLocalItem: () => '',
-  fileKeys: [],
-  getFile: () => new Promise((resolve) => resolve(null)),
-  setFile: () => new Promise((resolve) => resolve()),
+  persist: async () => {},
+  savedFiles: [],
+  getFile: async () => undefined,
+  saveFile: async () => {},
+  deleteFile: async () => {},
 });
 
 export const StorageContextProvider: React.FC<{
@@ -45,45 +43,46 @@ export const StorageContextProvider: React.FC<{
   const [persisted, setPersisted] = React.useState<boolean>(false);
   const [totalSpace, setTotalSpace] = React.useState<number>(0);
   const [usedSpace, setUsedSpace] = React.useState<number>(0);
-  const [fileKeys, setFileKeys] = React.useState<Array<string>>([]);
+  const [savedFiles, setSavedFiles] = React.useState<Array<SavedFileInfo>>([]);
+
+  const checkSpace = async () => {
+    const estimate = await navigator.storage?.estimate?.();
+    if (estimate) {
+      setTotalSpace(estimate.quota);
+      setUsedSpace(estimate.usage);
+    }
+  };
+
+  const reloadSaved = () =>
+    listSaved()
+      .then(setSavedFiles)
+      .catch(() => setSavedFiles([]));
 
   React.useEffect(() => {
     checkSpace();
-    getGmeKeys().then((keys) => setFileKeys(keys));
-    navigator.storage.persisted().then((persisted) => setPersisted(persisted));
+    reloadSaved();
+    navigator.storage?.persisted?.().then(setPersisted);
   }, []);
 
-  const persist: () => Promise<void> = () =>
-    navigator.storage
-      .persist()
-      .then(() =>
-        navigator.storage
-          .persisted()
-          .then((persisted) => setPersisted(persisted))
-      );
-
-  const checkSpace: () => Promise<void> = () =>
-    navigator.storage.estimate().then((estimate) => {
-      setTotalSpace(estimate.quota);
-      setUsedSpace(estimate.usage);
-    });
-
-  const setLocalItem = async (key: string, value: string) => {
-    !persisted && (await persist());
-    window.localStorage.setItem(key, value);
-    await checkSpace();
+  const persist = async () => {
+    await navigator.storage?.persist?.();
+    setPersisted(Boolean(await navigator.storage?.persisted?.()));
   };
 
-  const getLocalItem = (key: string): string =>
-    window.localStorage.getItem(key) || null;
+  const saveFile = async (file: SavedFile) => {
+    !persisted && (await persist().catch(() => {}));
+    try {
+      await setSaved(file);
+    } finally {
+      await checkSpace();
+      await reloadSaved();
+    }
+  };
 
-  const getFile = (key: string) => getGme(key);
-
-  const setFile = async (key: string, value: SavedProduct) => {
-    !persisted && (await persist());
-    await setGme(key, value);
+  const deleteFile = async (fileName: string) => {
+    await delSaved(fileName);
     await checkSpace();
-    getGmeKeys().then((keys) => setFileKeys(keys));
+    await reloadSaved();
   };
 
   return (
@@ -93,11 +92,10 @@ export const StorageContextProvider: React.FC<{
         usedSpace,
         persisted,
         persist,
-        setLocalItem,
-        getLocalItem,
-        fileKeys,
-        getFile,
-        setFile,
+        savedFiles,
+        getFile: getSaved,
+        saveFile,
+        deleteFile,
       }}
     >
       {children}
@@ -106,18 +104,11 @@ export const StorageContextProvider: React.FC<{
 };
 
 export const useGmeFileStore = (): Files => {
-  const { fileKeys, getFile, setFile } = React.useContext(StorageContext);
-  return { fileKeys, getFile, setFile };
+  const { savedFiles, getFile, saveFile, deleteFile } = React.useContext(StorageContext);
+  return { savedFiles, getFile, saveFile, deleteFile };
 };
 
 export const usePersistedSpace = (): Space => {
-  const { usedSpace, totalSpace, persisted, persist } =
-    React.useContext(StorageContext);
-
+  const { usedSpace, totalSpace, persisted, persist } = React.useContext(StorageContext);
   return { usedSpace, totalSpace, persisted, persist };
-};
-
-export const useLocalStorage = (): LocalStorage => {
-  const { setLocalItem, getLocalItem } = React.useContext(StorageContext);
-  return { setLocalItem, getLocalItem };
 };
