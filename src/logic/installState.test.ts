@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { installState } from './installState.ts';
+import { createLatest, installState, planInstall, recordConfirmed } from './installState.ts';
 import type { GameFile } from './types.ts';
 
 const file = (fileName: string, size: number, unavailableSince?: string): GameFile => ({
@@ -48,4 +48,78 @@ test('unavailable files are left out, all unavailable: unavailable', () => {
   const mixed = [file('A.gme', 10), file('B.gme', 20, '2026-12-20')];
   assert.equal(installState(mixed, [{ name: 'A.gme', size: 10 }]), 'installed');
   assert.equal(installState([file('B.gme', 20, '2026-12-20')], []), 'unavailable');
+});
+
+const v = (f: GameFile, version: string) => ({ ...f, version });
+const savedOf = (f: GameFile, over: Partial<{ size: number; version: string }> = {}) => ({
+  fileName: f.fileName,
+  size: f.size,
+  version: f.version,
+  ...over,
+});
+
+// Why: a book Ravensburger no longer offers can still be installed from a
+// copy kept in the browser; the dialog showed "all files are already on the
+// pen" instead (review 2026-12-20).
+test('an unavailable file with a kept copy is needed, without one it is not', () => {
+  const gone = file('B.gme', 20, '2026-12-20');
+  const withCopy = planInstall([gone], [], [savedOf(gone)]);
+  assert.equal(withCopy.state, 'missing');
+  assert.deepEqual(withCopy.needed.map((f) => f.file.fileName), ['B.gme']);
+  assert.equal(withCopy.needed[0].downloadable, false);
+  assert.equal(withCopy.needed[0].saved, 'current');
+
+  const without = planInstall([gone], []);
+  assert.equal(without.state, 'unavailable');
+  assert.deepEqual(without.needed, []);
+  assert.deepEqual(without.relevant, []);
+});
+
+// Why: an old copy in the browser must not hide the download link of a newer
+// file; it is only "older" (review 2026-12-20).
+test('a kept copy counts as current only with the version and size of the list', () => {
+  const a = file('A.gme', 10);
+  const plan = (saved: ReturnType<typeof savedOf>) => planInstall([a], [], [saved]).files[0];
+  assert.equal(plan(savedOf(a)).saved, 'current');
+  assert.equal(plan(savedOf(a, { version: '20190101' })).saved, 'older');
+  assert.equal(plan(savedOf(a, { size: 9 })).saved, 'older');
+  assert.equal(plan(savedOf(a)).downloadable, true);
+  assert.equal(planInstall([{ ...a, url: '' }], []).files[0].downloadable, false);
+});
+
+// Why: after "use it anyway" with another size the book stayed "update"
+// forever; the confirmed size counts until the list names a new size or
+// version (review 2026-12-20).
+test('a confirmed size counts as installed until the list changes', () => {
+  const a = file('A.gme', 90);
+  const pen = [{ name: 'a.gme', size: 100 }];
+  assert.equal(installState([a], pen), 'update');
+  const confirmed = recordConfirmed({}, a, 100);
+  assert.equal(installState([a], pen, [], confirmed), 'installed');
+  assert.equal(installState([{ ...a, size: 95 }], pen, [], confirmed), 'update');
+  assert.equal(installState([v(a, '20210101')], pen, [], confirmed), 'update');
+  // a kept copy of the confirmed size is current, too
+  assert.equal(planInstall([a], [], [savedOf(a, { size: 100 })], confirmed).files[0].saved, 'current');
+});
+
+// Why: FAT ignores case; the plan names the file as it is on the pen so that
+// nothing is written twice.
+test('the plan finds a file on the pen in other case', () => {
+  const a = file('WissenManage.gme', 18213);
+  const plan = planInstall([a], [{ name: 'WISSENMANAGE.GME', size: 18213 }]);
+  assert.equal(plan.files[0].penName, 'WISSENMANAGE.GME');
+  assert.equal(plan.files[0].onPen, true);
+  assert.equal(plan.state, 'installed');
+});
+
+// Why: picking again while the first check still runs must not let the late
+// result of the first file overwrite the second (review 2026-12-20).
+test('only the latest start per key is current', () => {
+  const latest = createLatest();
+  const first = latest.start('A.gme');
+  const other = latest.start('B.gme');
+  const second = latest.start('A.gme');
+  assert.equal(first(), false);
+  assert.equal(second(), true);
+  assert.equal(other(), true);
 });

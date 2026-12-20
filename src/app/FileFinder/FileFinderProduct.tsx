@@ -2,23 +2,22 @@ import { Button } from '@theme';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
-import { usePenFiles } from '@app/FilesContext.tsx';
 import { useOpenInstall } from '@app/Install/InstallContext.tsx';
+import { useInstallPlan } from '@app/Install/useInstallPlan.ts';
 import { Product } from '@app/catalog/types.ts';
 
 import cn from '@utils/classnames.ts';
 
-import { installState } from '../../logic/installState.ts';
 import styles from './FileFinderProduct.module.css';
 
 const FileFinderProduct: React.FC<{
   className?: string;
   product: Product;
 }> = ({ className = '', product }) => {
-  const { files } = usePenFiles();
   const openInstall = useOpenInstall();
   const { formatMessage } = useIntl();
-  const state = React.useMemo(() => installState(product.gameFiles, files), [product.gameFiles, files]);
+  // a kept copy makes a book Ravensburger no longer offers installable again
+  const { state } = useInstallPlan(product);
 
   return (
     <div className={cn(className, styles.root)} data-product={product.id} data-state={state}>

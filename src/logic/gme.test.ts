@@ -100,3 +100,15 @@ test('another product id needs confirmation', async () => {
     reasons: ['other-id'],
   });
 });
+
+// Why: a damaged download can keep its full size (a broken transfer that was
+// padded, a bad sector); the checksum is read for every picked file
+// (review 2026-12-20), not only when the size differs.
+test('a file of the right size with a wrong checksum is rejected', async () => {
+  const gme = makeGme(14999, 500);
+  gme[0x100] ^= 0xff;
+  assert.deepEqual(await checkPickedFile(picked(gme), { ...expected, size: gme.length }), {
+    kind: 'reject',
+    reason: 'damaged',
+  });
+});

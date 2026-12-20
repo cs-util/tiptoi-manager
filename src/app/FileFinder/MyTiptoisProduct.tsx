@@ -2,29 +2,27 @@ import { Button } from '@theme';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
-import { usePenFiles } from '@app/FilesContext.tsx';
 import { useOpenInstall } from '@app/Install/InstallContext.tsx';
+import { useInstallPlan } from '@app/Install/useInstallPlan.ts';
 import { Product } from '@app/catalog/types.ts';
 import { useGmeFileStore } from '@app/storage/StorageContext.tsx';
 
 import cn from '@utils/classnames.ts';
 
-import { installState } from '../../logic/installState.ts';
 import styles from './MyTiptoisProduct.module.css';
 
 const MyTiptoisProduct: React.FC<{
   className?: string;
   product: Product;
 }> = ({ className = '', product }) => {
-  const { files } = usePenFiles();
   const { savedFiles, deleteFile } = useGmeFileStore();
   const openInstall = useOpenInstall();
   const { formatMessage } = useIntl();
-  const state = installState(product.gameFiles, files);
+  const { state } = useInstallPlan(product);
   const kept = product.gameFiles.filter((f) => savedFiles.some((s) => s.fileName === f.fileName));
 
   return (
-    <div className={cn(className, styles.root)} data-product={product.id}>
+    <div className={cn(className, styles.root)} data-product={product.id} data-state={state}>
       {product.images.length !== 0 && (
         <img
           className={styles.img}

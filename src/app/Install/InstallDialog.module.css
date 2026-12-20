@@ -40,6 +40,18 @@
   opacity: 0.7;
 }
 
+.older {
+  display: block;
+  margin-top: 0.3rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
 .pick {
   display: inline-block;
   cursor: pointer;

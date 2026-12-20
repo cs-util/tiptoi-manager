@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { LS_CONFIRMED_SIZES } from '@app/storage/constants.ts';
 import {
   SavedFile,
   SavedFileInfo,
@@ -8,6 +9,9 @@ import {
   list as listSaved,
   set as setSaved,
 } from '@app/storage/gmeFilesDB.ts';
+
+import { ConfirmedSizes, recordConfirmed } from '../../logic/installState.ts';
+import { GameFile } from '../../logic/types.ts';
 
 interface Space {
   totalSpace: number;
@@ -22,9 +26,20 @@ interface Files {
   /** Rejects if the browser storage is full; callers treat that as non-fatal. */
   saveFile: (file: SavedFile) => Promise<void>;
   deleteFile: (fileName: string) => Promise<void>;
+  /** Sizes accepted with "use it anyway"; kept in localStorage. */
+  confirmedSizes: ConfirmedSizes;
+  confirmSize: (file: GameFile, size: number) => void;
 }
 
 interface Context extends Files, Space {}
+
+const readConfirmed = (): ConfirmedSizes => {
+  try {
+    return JSON.parse(window.localStorage.getItem(LS_CONFIRMED_SIZES) || '{}') || {};
+  } catch {
+    return {};
+  }
+};
 
 const StorageContext = React.createContext<Context>({
   totalSpace: 0,
@@ -35,6 +50,8 @@ const StorageContext = React.createContext<Context>({
   getFile: async () => undefined,
   saveFile: async () => {},
   deleteFile: async () => {},
+  confirmedSizes: {},
+  confirmSize: () => {},
 });
 
 export const StorageContextProvider: React.FC<{
@@ -44,6 +61,19 @@ export const StorageContextProvider: React.FC<{
   const [totalSpace, setTotalSpace] = React.useState<number>(0);
   const [usedSpace, setUsedSpace] = React.useState<number>(0);
   const [savedFiles, setSavedFiles] = React.useState<Array<SavedFileInfo>>([]);
+  const [confirmedSizes, setConfirmedSizes] = React.useState<ConfirmedSizes>(readConfirmed);
+
+  const confirmSize = React.useCallback((file: GameFile, size: number) => {
+    setConfirmedSizes((before) => {
+      const next = recordConfirmed(before, file, size);
+      try {
+        window.localStorage.setItem(LS_CONFIRMED_SIZES, JSON.stringify(next));
+      } catch {
+        // storage full: the confirmation holds until the page is closed
+      }
+      return next;
+    });
+  }, []);
 
   const checkSpace = async () => {
     const estimate = await navigator.storage?.estimate?.();
@@ -96,6 +126,8 @@ export const StorageContextProvider: React.FC<{
         getFile: getSaved,
         saveFile,
         deleteFile,
+        confirmedSizes,
+        confirmSize,
       }}
     >
       {children}
@@ -104,8 +136,8 @@ export const StorageContextProvider: React.FC<{
 };
 
 export const useGmeFileStore = (): Files => {
-  const { savedFiles, getFile, saveFile, deleteFile } = React.useContext(StorageContext);
-  return { savedFiles, getFile, saveFile, deleteFile };
+  const { savedFiles, getFile, saveFile, deleteFile, confirmedSizes, confirmSize } = React.useContext(StorageContext);
+  return { savedFiles, getFile, saveFile, deleteFile, confirmedSizes, confirmSize };
 };
 
 export const usePersistedSpace = (): Space => {

@@ -45,7 +45,7 @@ export interface PickedBytes {
   size: number;
   /** The first GME_HEADER_BYTES bytes (fewer if the file is shorter). */
   header: Uint8Array;
-  /** Reads the whole file in pieces; only called when the size differs. */
+  /** Reads the whole file in pieces for the checksum. */
   chunks: () => Iterable<Uint8Array> | AsyncIterable<Uint8Array>;
 }
 
@@ -56,7 +56,7 @@ export type Verdict =
 
 /**
  * Decides whether a picked file may go onto the pen as the expected catalog file.
- * Not a tiptoi file or cut off (checksum wrong): reject. Complete, but another
+ * Not a tiptoi file or damaged (checksum wrong): reject. Complete, but another
  * size or product id than the list says: ask (the file may be newer than the list).
  */
 export const checkPickedFile = async (
@@ -65,11 +65,9 @@ export const checkPickedFile = async (
 ): Promise<Verdict> => {
   const header = readHeader(file.header);
   if (!header) return { kind: 'reject', reason: 'not-gme' };
+  if (!(await verifyChecksum(file.chunks()))) return { kind: 'reject', reason: 'damaged' };
   const reasons: Array<'size' | 'other-id'> = [];
-  if (file.size !== expected.size) {
-    if (!(await verifyChecksum(file.chunks()))) return { kind: 'reject', reason: 'damaged' };
-    reasons.push('size');
-  }
+  if (file.size !== expected.size) reasons.push('size');
   if (/^\d+$/.test(expected.id) && header.productId !== Number(expected.id)) {
     reasons.push('other-id');
   }
