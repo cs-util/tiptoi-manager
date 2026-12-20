@@ -1,0 +1,59 @@
+# Refreshes public/catalog/de_DE.json every Monday, commits a change as
+# github-actions[bot] and publishes the site in the same run (a commit made
+# with GITHUB_TOKEN does not start the deploy workflow).
+# In a fork, scheduled workflows are off until enabled under "Actions".
+name: Refresh book list
+
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # fails (and stops the run) when the new list looks broken; the old list stays
+      - run: npm run catalog:update
+      - name: Commit the list if it changed
+        run: |
+          if git diff --quiet -- public/catalog; then
+            echo "Book list unchanged"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/catalog
+            git commit -m "Refresh book list"
+            git push
+          fi
+      - run: npm test
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: refresh
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
