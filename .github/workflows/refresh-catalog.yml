@@ -1,6 +1,8 @@
-# Refreshes public/catalog/de_DE.json every Monday, commits a change as
-# github-actions[bot] and publishes the site in the same run (a commit made
-# with GITHUB_TOKEN does not start the deploy workflow).
+# Refreshes public/catalog/de_DE.json every Monday. Order: refresh, test, build,
+# only then commit as github-actions[bot], then publish the site in the same run
+# (a commit made with GITHUB_TOKEN does not start the deploy workflow).
+# A list with fewer files is held back (exit code 3); the run then commits only
+# tools/catalog/decline.json and ends as failed, so GitHub sends a mail.
 # In a fork, scheduled workflows are off until enabled under "Actions".
 name: Refresh book list
 
@@ -8,6 +10,11 @@ on:
   schedule:
     - cron: '23 4 * * 1'
   workflow_dispatch:
+    inputs:
+      accept_decline:
+        description: 'Publish a list with fewer files at once (down to half)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,21 +35,35 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      # fails (and stops the run) when the new list looks broken; the old list stays
-      - run: npm run catalog:update
+      - name: Refresh the list
+        id: update
+        env:
+          ACCEPT: ${{ inputs.accept_decline && '--accept-decline' || '' }}
+        run: |
+          set +e
+          node tools/catalog/build.mjs $ACCEPT
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          # 0: list fine, 3: decline held back; anything else stops the run
+          if [ "$code" != 0 ] && [ "$code" != 3 ]; then exit "$code"; fi
+      - run: npm test
+      - run: npm run build
       - name: Commit the list if it changed
         run: |
-          if git diff --quiet -- public/catalog; then
+          git add public/catalog tools/catalog/decline.json
+          if git diff --cached --quiet; then
             echo "Book list unchanged"
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add public/catalog
             git commit -m "Refresh book list"
             git push
           fi
-      - run: npm test
-      - run: npm run build
+      - name: Report a held-back list
+        if: steps.update.outputs.code == '3'
+        run: |
+          echo "::error::Fewer files than before; the list is held back. See the log of 'Refresh the list' and readme.md."
+          exit 1
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

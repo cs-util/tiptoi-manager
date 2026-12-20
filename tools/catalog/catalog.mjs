@@ -2,12 +2,15 @@
  * Brings the product list up to date with the published audio files.
  * No file or network access here; pages are read through a callback.
  */
+import { normalizeFileName } from '../../src/logic/names.ts';
 import { DEFAULT_CATEGORY, nameMatch, titleFromFileName } from './service.mjs';
 
 const MAX_PAGES = 20;
 const MAX_PAGES_PER_FILE = 3;
 const MIN_NAME_MATCH = 0.5;
 const MIN_SHARE = 0.95;
+/** Below this share of files even a stable decline is never accepted. */
+const MIN_ACCEPTED_SHARE = 0.5;
 const FILE_HOSTS = ['ravensburger.cloud', 'cdn.ravensburger.de'];
 const SHOP_HOSTS = ['www.ravensburger.de'];
 
@@ -272,15 +275,36 @@ const isHttpsOn = (hosts, url) => {
 /**
  * Reasons not to publish the new list; empty if it is fine. `peakFiles`, the
  * highest number of files so far, catches a decline spread over many runs.
+ * `allowFileDecline` accepts fewer files down to half (refresh.mjs sets it
+ * once the same files have been missing for weeks).
  */
-export const checkCatalog = (previous, next, peakFiles = 0) => {
+export const checkCatalog = (
+  previous,
+  next,
+  peakFiles = 0,
+  { allowFileDecline = false } = {}
+) => {
   const problems = [];
-  const compare = (what, before, after) => {
-    if (after === 0 || after < before * MIN_SHARE)
+  const compare = (what, before, after, share = MIN_SHARE) => {
+    if (after === 0 || after < before * share)
       problems.push(`only ${after} ${what}, previously ${before}`);
   };
   compare('products', previous.length, next.length);
-  compare('files', Math.max(countFiles(previous), peakFiles), countFiles(next));
+  compare(
+    'files',
+    Math.max(countFiles(previous), peakFiles),
+    countFiles(next),
+    allowFileDecline ? MIN_ACCEPTED_SHARE : MIN_SHARE
+  );
+
+  // The app finds a downloaded file by its normalized name (names.ts).
+  const keys = new Map();
+  for (const fileName of filesOf(next).keys()) {
+    const key = normalizeFileName(fileName);
+    if (keys.has(key))
+      problems.push(`${fileName}: same name as ${keys.get(key)} for the app`);
+    else keys.set(key, fileName);
+  }
 
   const before = new Set(previous.map((product) => product.id));
   const newStandIns = next.filter((p) => isStandIn(p) && !before.has(p.id));
@@ -315,9 +339,19 @@ export const checkCatalog = (previous, next, peakFiles = 0) => {
   return problems;
 };
 
-/** The list with its dates, or `previous` itself if nothing is to be saved. */
-export const stampCatalog = (previous, products, today) => {
-  const peakFiles = Math.max(previous.peakFiles ?? 0, countFiles(products));
+/**
+ * The list with its dates, or `previous` itself if nothing is to be saved.
+ * `resetPeak` starts the peak again from this list (accepted decline).
+ */
+export const stampCatalog = (
+  previous,
+  products,
+  today,
+  { resetPeak = false } = {}
+) => {
+  const peakFiles = resetPeak
+    ? countFiles(products)
+    : Math.max(previous.peakFiles ?? 0, countFiles(products));
   const changed =
     previous.peakFiles !== peakFiles ||
     JSON.stringify(previous.products) !== JSON.stringify(products);
@@ -327,4 +361,39 @@ export const stampCatalog = (previous, products, today) => {
   return age + RUN_INTERVAL_DAYS > MAX_CHECK_AGE_DAYS
     ? { ...previous, checkedAt: today }
     : previous;
+};
+
+/** Available files of `previous` that are no longer available in `next`. */
+export const goneFiles = (previous, next) => {
+  const now = filesOf(next);
+  return [...filesOf(previous).values()]
+    .filter((file) => !isMissing(file))
+    .map((file) => file.fileName)
+    .filter((name) => !now.has(name) || isMissing(now.get(name)))
+    .sort();
+};
+
+/** Runs and days a decline must last before it is accepted. */
+const DECLINE_RUNS = 4;
+const DECLINE_DAYS = 21;
+export const NO_DECLINE = Object.freeze({ gone: [], runs: 0, since: null });
+
+/**
+ * Next state of a held-back decline: counts runs in which exactly the same
+ * files are missing; another set starts again. `accept` is true once the
+ * decline has lasted DECLINE_RUNS runs over at least DECLINE_DAYS days.
+ */
+export const trackDecline = (state, gone, today) => {
+  const same =
+    state?.since &&
+    state.gone.length === gone.length &&
+    state.gone.every((name, i) => name === gone[i]);
+  const next = same
+    ? { gone, runs: state.runs + 1, since: state.since }
+    : { gone, runs: 1, since: today };
+  const days = (Date.parse(today) - Date.parse(next.since)) / 86400000;
+  return {
+    state: next,
+    accept: next.runs >= DECLINE_RUNS && days >= DECLINE_DAYS,
+  };
 };

@@ -635,3 +635,41 @@ test('the check date moves on changes and before 30 days are over', () => {
   const more = [product('00001', file('A'), file('B'))];
   assert.equal(stamp(more, '2026-01-06').peakFiles, 2);
 });
+
+// Why: the app matches a downloaded file by its normalized name; two list
+// files with the same key would let one book's file land under the other's
+// name. Such a list must not be published (review 2026-12-20).
+test('the guard rejects file names that differ only in case or form', () => {
+  const a = product('00001', file('Buch'));
+  const b = product('00002', file('BUCH'));
+  assert.match(checkCatalog([a, b], [a, b]).join(), /same name as Buch\.gme/);
+  const shared = product('00003', file('Buch'));
+  assert.deepEqual(checkCatalog([a, shared], [a, shared]), []);
+});
+
+// Why: a stable decline must be acceptable after several weeks, but a
+// collapse to less than half or to nothing never.
+test('with allowFileDecline only a collapse of the files is a problem', () => {
+  const list = (n) =>
+    Array.from({ length: 100 }, (_, i) =>
+      product(`${10000 + i}`, i < n ? file(`Datei${i}`) : gone(file(`Datei${i}`)))
+    );
+  const allow = { allowFileDecline: true };
+  assert.match(checkCatalog(list(100), list(80)).join(), /only 80 files/);
+  assert.deepEqual(checkCatalog(list(100), list(80), 100, allow), []);
+  assert.match(checkCatalog(list(100), list(49), 100, allow).join(), /only 49 files/);
+  assert.match(checkCatalog(list(100), list(0), 100, allow).join(), /only 0 files/);
+});
+
+// Why: after an accepted decline the old peak must no longer block every run.
+test('stampCatalog can reset the peak', () => {
+  const before = {
+    modifiedAt: '2026-01-01',
+    checkedAt: '2026-01-05',
+    peakFiles: 2,
+    products: [product('00001', file('A'), file('B'))],
+  };
+  const fewer = [product('00001', file('A'), gone(file('B')))];
+  assert.equal(stampCatalog(before, fewer, '2026-01-06').peakFiles, 2);
+  assert.equal(stampCatalog(before, fewer, '2026-01-06', { resetPeak: true }).peakFiles, 1);
+});

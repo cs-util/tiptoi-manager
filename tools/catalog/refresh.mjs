@@ -1,16 +1,21 @@
 /**
  * Refreshes public/catalog/de_DE.json. The file itself is the starting point of
- * every run; on any problem it stays as it is and the exit code is 1.
+ * every run; on any problem it stays as it is and the exit code is 1. A list
+ * with only fewer files is held back (exit code 3, see trackDecline) until the
+ * same files have been missing for weeks; tools/catalog/decline.json counts.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import {
+  NO_DECLINE,
   checkCatalog,
   countFiles,
+  goneFiles,
   refreshCatalog,
   stampCatalog,
+  trackDecline,
 } from './catalog.mjs';
 import { parseAudioFiles } from './csv.mjs';
 import { INDEX_URL, parseArticlePage, parseIndex } from './service.mjs';
@@ -21,6 +26,12 @@ export const CSV_URL = 'https://cdn.ravensburger.de/db/tiptoi2.csv';
 const CATALOG = fileURLToPath(
   new URL('../../public/catalog/de_DE.json', import.meta.url)
 );
+
+/** A decline that is being watched; committed so that it survives the run. */
+const DECLINE_STATE = fileURLToPath(new URL('./decline.json', import.meta.url));
+
+/** Exit code: a decline is held back, only the state file changed. */
+export const HELD_BACK = 3;
 
 /** Crawl-delay in the robots.txt of the service site. */
 const PAUSE_MS = 5000;
@@ -56,8 +67,21 @@ const readIndex = async (fetchText, log) => {
   }
 };
 
+const readState = (statePath) =>
+  existsSync(statePath)
+    ? JSON.parse(readFileSync(statePath, 'utf8'))
+    : NO_DECLINE;
+
+const writeState = (statePath, state) => {
+  const text = `${JSON.stringify(state, null, 2)}\n`;
+  if (!existsSync(statePath) || readFileSync(statePath, 'utf8') !== text)
+    writeFileSync(statePath, text);
+};
+
 export const main = async ({
   path = CATALOG,
+  statePath = DECLINE_STATE,
+  acceptDecline = false,
   today = new Date().toISOString().slice(0, 10),
   fetchText = fetchFromWeb,
   wait = sleep,
@@ -84,9 +108,40 @@ export const main = async ({
       products,
       previous.peakFiles
     );
-    if (problems.length > 0) throw new Error(problems.join('\n'));
+    let resetPeak = false;
+    if (problems.length > 0) {
+      const other = checkCatalog(
+        previous.products,
+        products,
+        previous.peakFiles,
+        { allowFileDecline: true }
+      );
+      if (other.length > 0) throw new Error(problems.join('\n'));
+      // only fewer files: publish once the same files stay missing for weeks
+      const gone = goneFiles(previous.products, products);
+      const { state, accept } = trackDecline(
+        readState(statePath),
+        gone,
+        today
+      );
+      if (!accept && !acceptDecline) {
+        writeState(statePath, state);
+        log(
+          `Catalog not updated: ${problems.join('; ')}; ` +
+            `${gone.length} files missing in run ${state.runs} since ${state.since}`
+        );
+        return HELD_BACK;
+      }
+      log(
+        acceptDecline
+          ? `Accepted by hand: ${gone.length} files missing`
+          : `Accepted: ${gone.length} files missing since ${state.since}`
+      );
+      resetPeak = true;
+    }
+    writeState(statePath, NO_DECLINE);
 
-    const catalog = stampCatalog(previous, products, today);
+    const catalog = stampCatalog(previous, products, today, { resetPeak });
     if (catalog !== previous)
       writeFileSync(path, `${JSON.stringify(catalog, null, 2)}\n`);
     log(

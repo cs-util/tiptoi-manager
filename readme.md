@@ -32,12 +32,26 @@ sind `https://cdn.ravensburger.de/db/tiptoi2.csv` und die Serviceseite von Raven
 Repository.
 
 - Von Hand auffrischen: `npm run catalog:update`. Das Skript bricht ab und lässt die alte Liste stehen, wenn die neue
-  kaputt aussieht (zum Beispiel deutlich weniger Dateien).
-- Automatisch: `.github/workflows/refresh-catalog.yml` läuft montags (und von Hand über "Run workflow"), committet
-  eine geänderte Liste als `github-actions[bot]` und veröffentlicht die Seite im selben Lauf.
+  kaputt aussieht (zum Beispiel keine Dateien, doppelte Dateinamen, fremde Adressen).
+- Automatisch: `.github/workflows/refresh-catalog.yml` läuft montags (und von Hand über "Run workflow"). Es frischt
+  die Liste auf, lässt Tests und Build laufen, committet erst danach als `github-actions[bot]` und veröffentlicht die
+  Seite im selben Lauf.
+- **Weniger Dateien:** Fehlen mehr als 5 % der Dateien (gemessen am bisherigen Höchststand `peakFiles` in der Liste),
+  hält das Skript die neue Liste zurück und merkt sich in `tools/catalog/decline.json`, welche Dateien fehlen. Fehlen
+  in vier wöchentlichen Läufen über mindestens drei Wochen genau dieselben Dateien, übernimmt es die Liste und setzt
+  `peakFiles` neu. Ein einmaliger Einbruch (kaputte CSV) wird so nie veröffentlicht. Unter der Hälfte der Dateien
+  übernimmt es nie von selbst.
+- **Von Hand übernehmen**, wenn der Rückgang sicher echt ist: unter "Actions", "Refresh book list", "Run workflow"
+  das Häkchen "Publish a list with fewer files at once" setzen (lokal: `npm run catalog:update -- --accept-decline`).
+  Das übernimmt die Liste sofort, setzt `peakFiles` neu und leert `tools/catalog/decline.json`; unter die Hälfte
+  geht es auch so nicht.
+- **Benachrichtigung:** Ein zurückgehaltener oder abgebrochener Lauf endet als fehlgeschlagen. GitHub schickt dann
+  eine Mail, bei Zeitplänen an die Person, die den Zeitplan im Workflow zuletzt geändert hat (Einstellung unter
+  "Settings, Notifications, Actions").
 - **In einem Fork sind Zeitpläne zunächst aus.** Unter "Actions" die Workflows einschalten, sonst läuft die
   Auffrischung nie. GitHub schaltet Zeitpläne in öffentlichen Repositories nach 60 Tagen ohne Commit ab; die
-  Auffrischung schreibt deshalb spätestens alle 28 Tage das Prüfdatum fort.
+  Auffrischung schreibt deshalb spätestens alle 28 Tage das Prüfdatum fort, und ein zurückgehaltener Rückgang
+  committet jede Woche `tools/catalog/decline.json`.
 
 ## Veröffentlichen
 

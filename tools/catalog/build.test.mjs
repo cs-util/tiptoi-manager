@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -51,7 +51,7 @@ const responses = {
   [page]: `<title>tiptoi® Neu 00237 - Serviceportal Ravensburger</title><a href="${CDN}Neu.gme">`,
 };
 
-const run = async (t, overrides = {}, today = '2026-12-20', path) => {
+const run = async (t, overrides = {}, today = '2026-12-20', path, extra = {}) => {
   if (!path) {
     const dir = mkdtempSync(join(tmpdir(), 'catalog-'));
     t.after(() => rmSync(dir, { recursive: true }));
@@ -59,9 +59,12 @@ const run = async (t, overrides = {}, today = '2026-12-20', path) => {
     writeFileSync(path, seed);
   }
   const requests = [];
+  const statePath = join(dirname(path), 'decline.json');
   const code = await main({
     path,
+    statePath,
     today,
+    ...extra,
     log: () => {},
     wait: async (ms) => requests.push(ms),
     fetchText: async (url) => {
@@ -71,7 +74,10 @@ const run = async (t, overrides = {}, today = '2026-12-20', path) => {
       return body;
     },
   });
-  return { code, path, requests, text: readFileSync(path, 'utf8') };
+  const state = existsSync(statePath)
+    ? JSON.parse(readFileSync(statePath, 'utf8'))
+    : null;
+  return { code, path, requests, state, text: readFileSync(path, 'utf8') };
 };
 
 // Why: the whole run, including the pause robots.txt asks for.
@@ -155,7 +161,8 @@ test('a slow decline is stopped', async (t) => {
         )
       ).code
     );
-  assert.deepEqual(codes, [0, 0, 1, 1]);
+  // 3: held back, see the tests below
+  assert.deepEqual(codes, [0, 0, 3, 3]);
 });
 
 // Why: an error page must not be read as a list, and a hanging server must not
@@ -189,4 +196,80 @@ test('the start script really runs and reports failure', () => {
   );
   assert.equal(status, 1);
   assert.match(stdout, /not updated: offline/);
+});
+
+/** Runs the job weekly with the given lists; returns every result. */
+const weekly = async (t, lists, start = '2026-12-20', step = 7) => {
+  const first = await run(t, { [CSV_URL]: csv(names) }, start);
+  const results = [];
+  let day = Date.parse(start);
+  for (const list of lists) {
+    day += step * 86400000;
+    const today = new Date(day).toISOString().slice(0, 10);
+    results.push(await run(t, { [CSV_URL]: csv(list) }, today, first.path));
+  }
+  return { first, results };
+};
+
+// Why: Ravensburger may really withdraw more than 5 % of the files; the same
+// files missing in four weekly runs (three weeks) is accepted, otherwise the
+// guard would block every later run and the schedule would die after 60 days.
+test('a stable decline is accepted in the fourth weekly run', async (t) => {
+  const fewer = names.slice(0, 30);
+  const { first, results } = await weekly(t, [fewer, fewer, fewer, fewer]);
+  assert.deepEqual(results.map((r) => r.code), [3, 3, 3, 0]);
+  assert.equal(results[2].text, first.text);
+  assert.deepEqual(results[2].state.runs, 3);
+  assert.equal(results[2].state.gone.length, 10);
+  const accepted = JSON.parse(results[3].text);
+  assert.equal(accepted.peakFiles, 30);
+  assert.equal(
+    accepted.products.filter((p) => p.gameFiles[0].unavailableSince).length,
+    10
+  );
+  assert.deepEqual(results[3].state, { gone: [], runs: 0, since: null });
+});
+
+// Why: a broken CSV that comes back fine the week after must never reach the
+// app, and the count must start again.
+test('a one-off collapse is held back and forgotten', async (t) => {
+  const { first, results } = await weekly(t, [names.slice(0, 30), names]);
+  assert.deepEqual(results.map((r) => r.code), [3, 0]);
+  assert.equal(results[0].text, first.text);
+  assert.equal(results[1].text, first.text);
+  assert.deepEqual(results[1].state, { gone: [], runs: 0, since: null });
+});
+
+// Why: "the same files" is the condition; another set restarts the count.
+test('a changing decline restarts the count', async (t) => {
+  const a = names.slice(0, 30);
+  const b = names.slice(0, 29);
+  const { results } = await weekly(t, [a, a, b, b, b, b]);
+  assert.deepEqual(results.map((r) => r.code), [3, 3, 3, 3, 3, 0]);
+});
+
+// Why: four manual runs on one day are not three weeks of evidence.
+test('runs on the same day do not add up to acceptance', async (t) => {
+  const fewer = names.slice(0, 30);
+  const { results } = await weekly(t, [fewer, fewer, fewer, fewer, fewer], '2026-12-20', 0);
+  assert.deepEqual(results.map((r) => r.code), [3, 3, 3, 3, 3]);
+});
+
+// Why: losing more than half of the files is never accepted automatically.
+test('a collapse below half is never accepted', async (t) => {
+  const few = names.slice(0, 15);
+  const { first, results } = await weekly(t, [few, few, few, few, few]);
+  assert.deepEqual(results.map((r) => r.code), [1, 1, 1, 1, 1]);
+  assert.equal(results[4].text, first.text);
+});
+
+// Why: when the owner knows the decline is real, waiting three weeks is not
+// needed; the manual switch accepts it at once, but not a collapse.
+test('acceptDecline publishes a decline at once, but not below half', async (t) => {
+  const start = await run(t, { [CSV_URL]: csv(names) });
+  const few = await run(t, { [CSV_URL]: csv(names.slice(0, 15)) }, '2026-12-27', start.path, { acceptDecline: true });
+  assert.equal(few.code, 1);
+  const fewer = await run(t, { [CSV_URL]: csv(names.slice(0, 30)) }, '2026-12-27', start.path, { acceptDecline: true });
+  assert.equal(fewer.code, 0);
+  assert.equal(JSON.parse(fewer.text).peakFiles, 30);
 });
