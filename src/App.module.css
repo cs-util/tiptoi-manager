@@ -89,3 +89,29 @@
 .mytiptois {
   flex-grow: 1;
 }
+
+/* Phones: one column, pen on top, the page scrolls as a whole */
+@mixin mobile {
+  .root,
+  .main {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .main {
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .pen,
+  .filefinder {
+    height: auto;
+    flex: none;
+    overflow: visible;
+  }
+
+  .pen {
+    padding-bottom: var(--space-grid);
+    border-bottom: 1px solid var(--c-border-light);
+  }
+}
