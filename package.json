@@ -14,7 +14,9 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "generate-pwa-assets": "pwa-assets-generator",
-    "vercel:deploy": "vercel --prod"
+    "vercel:deploy": "vercel --prod",
+    "catalog:update": "node tools/catalog/build.mjs",
+    "catalog:test": "node --test \"tools/catalog/*.test.mjs\""
   },
   "dependencies": {
     "@popperjs/core": "^2.11.8",
