@@ -1,0 +1,14 @@
+{
+  "name": "Tiptoi-Stift-Test",
+  "short_name": "Stift-Test",
+  "id": "/tiptoi-manager/stift-test",
+  "start_url": "/tiptoi-manager/",
+  "scope": "/tiptoi-manager/",
+  "display": "standalone",
+  "background_color": "#f6f7f5",
+  "theme_color": "#106672",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

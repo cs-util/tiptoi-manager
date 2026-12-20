@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#106672">
+<title>Tiptoi-Stift-Test</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#f6f7f5; --fg:#1d2a2c; --muted:#56666a; --card:#fff; --line:#d5dcda; --accent:#106672; --ok:#1c7040; --bad:#a82f23; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12191a; --fg:#e6ecea; --muted:#9fb0b0; --card:#1b2526; --line:#344244; --accent:#5cb9c6; --ok:#6fce95; --bad:#f2938a; } button, a.knopf { color:#0c1516 !important; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:1.05rem/1.5 system-ui, sans-serif; }
+  main { max-width:40rem; margin:0 auto; padding:1.25rem 1rem 3rem; }
+  h1 { font-size:1.6rem; line-height:1.2; margin:0 0 .5rem; }
+  h2 { font-size:1.1rem; margin:0 0 .35rem; }
+  p { margin:0 0 .75rem; }
+  .schritt { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:1rem; margin:1rem 0; }
+  button, a.knopf { display:inline-flex; align-items:center; min-height:48px; padding:.6rem 1.1rem; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  :focus-visible { outline:3px solid var(--fg); outline-offset:2px; }
+  .erg { margin:.75rem 0 0; white-space:pre-line; overflow-wrap:anywhere; }
+  .ok { color:var(--ok); font-weight:600; } .bad { color:var(--bad); font-weight:600; } .muted { color:var(--muted); }
+  textarea { width:100%; height:11rem; font:.8rem/1.4 ui-monospace, monospace; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:.6rem; margin-bottom:.75rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kann dieses Handy auf den Tiptoi-Stift schreiben?</h1>
+  <p>Der Test lädt eine 18 KB kleine Audiodatei, schreibt sie als <b>stift-test.gme</b> auf den Stift, liest sie zurück und löscht sie wieder. Andere Dateien auf dem Stift bleiben unverändert. Zum Schluss steht unten ein Protokoll zum Kopieren.</p>
+  <p class="muted" id="umgebung"></p>
+
+  <section class="schritt"><h2>1. Stift verbinden</h2>
+    <p>Stift per USB-Kabel anschließen und einschalten. In der Auswahl den Stift selbst öffnen (oberste Ebene), dann "Diesen Ordner verwenden" und den Zugriff erlauben.</p>
+    <button id="verbinden">Stift auswählen</button>
+    <p class="erg" id="e1" role="status"></p></section>
+
+  <section class="schritt"><h2>2. Testdatei herunterladen</h2>
+    <p>Die Datei kommt direkt von Ravensburger und landet im Download-Ordner des Handys.</p>
+    <a class="knopf" id="laden" href="https://ravensburger.cloud/rvwebsite/rvDE/db/applications/WissenManage.gme">Testdatei laden</a>
+    <p class="erg" id="e2" role="status"></p></section>
+
+  <section class="schritt"><h2>3. Testdatei auswählen</h2>
+    <p>Im Download-Ordner <b>WissenManage.gme</b> antippen.</p>
+    <button id="waehlen">Datei auswählen</button>
+    <input type="file" id="datei" hidden>
+    <p class="erg" id="e3" role="status"></p></section>
+
+  <section class="schritt"><h2>4. Auf den Stift schreiben</h2>
+    <p>Stift währenddessen nicht abziehen.</p>
+    <button id="schreiben" disabled>Schreiben und prüfen</button>
+    <p class="erg" id="e4" role="status">Erst Schritt 1 und 3 erledigen.</p></section>
+
+  <section class="schritt"><h2>Protokoll</h2>
+    <textarea id="protokoll" readonly aria-label="Protokoll"></textarea>
+    <button id="kopieren">Protokoll kopieren</button>
+    <p class="erg" id="e5" role="status"></p></section>
+</main>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const ZIEL = 'stift-test.gme';
+let ordner = null, datei = null;
+const zeilen = [];
+const log = (t) => { zeilen.push(new Date().toLocaleTimeString('de-DE') + '  ' + t); $('protokoll').value = zeilen.join('\n'); };
+const zeige = (id, art, text) => { $(id).className = 'erg ' + art; $(id).textContent = text; };
+const fehler = (e) => (e && e.name ? e.name + ': ' + e.message : String(e));
+const bereit = () => {
+  $('schreiben').disabled = !(ordner && datei);
+  if (ordner && datei) zeige('e4', 'muted', 'Bereit.');
+};
+
+const modus = matchMedia('(display-mode: standalone)').matches ? 'installierte App' : 'Browser-Tab';
+log('Geöffnet als: ' + modus);
+log('Browser: ' + navigator.userAgent);
+(async () => {
+  let version = '';
+  try { const d = await navigator.userAgentData.getHighEntropyValues(['fullVersionList', 'platformVersion', 'model']);
+    version = d.fullVersionList.map((b) => b.brand + ' ' + b.version).join(', ') + ', ' + d.platform + ' ' + d.platformVersion + ' ' + d.model; log('Version: ' + version); } catch (e) { /* nicht überall vorhanden */ }
+})();
+const kannOrdner = 'showDirectoryPicker' in window;
+log('Ordnerauswahl vorhanden: ' + (kannOrdner ? 'ja' : 'nein'));
+$('umgebung').textContent = 'Geöffnet als: ' + modus + '.';
+if (!kannOrdner) { $('verbinden').disabled = true; zeige('e1', 'bad', 'Dieser Browser kann keine Ordner öffnen. Bitte die Seite in Chrome öffnen.'); }
+
+$('verbinden').onclick = async () => {
+  zeige('e1', 'muted', 'Auswahl läuft …');
+  try {
+    const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+    log('Ordner gewählt: ' + h.name);
+    let n = 0, gme = 0, ico = false;
+    for await (const e of h.values()) { n++; if (/\.gme$/i.test(e.name)) gme++; if (e.name.toLowerCase() === 'tiptoi.ico') ico = true; }
+    const recht = h.queryPermission ? await h.queryPermission({ mode: 'readwrite' }) : 'unbekannt';
+    log('Einträge: ' + n + ', Audiodateien: ' + gme + ', tiptoi.ico: ' + (ico ? 'ja' : 'nein') + ', Schreibrecht: ' + recht);
+    ordner = h;
+    zeige('e1', 'ok', 'Verbunden: "' + h.name + '" mit ' + gme + ' Audiodateien.' + (ico ? '' : '\nHinweis: tiptoi.ico fehlt. Ist das wirklich der Stift?'));
+  } catch (e) { log('Ordnerauswahl: ' + fehler(e)); zeige('e1', 'bad', e.name === 'AbortError' ? 'Abgebrochen. Bitte noch einmal versuchen.' : 'Fehlgeschlagen: ' + fehler(e)); }
+  bereit();
+};
+$('laden').onclick = () => { log('Download angetippt'); zeige('e2', 'muted', 'Download gestartet. Wenn er fertig ist, weiter mit Schritt 3.'); };
+$('waehlen').onclick = () => { log('Dateiauswahl geöffnet'); $('datei').value = ''; $('datei').click(); };
+$('datei').onchange = async () => {
+  const f = $('datei').files[0];
+  if (!f) return;
+  datei = null;
+  log('Datei gewählt: ' + f.name + ', ' + f.size + ' Bytes, Typ "' + f.type + '"');
+  if (f.size > 1e6) zeige('e3', 'bad', 'Das ist nicht die Testdatei (zu groß). Bitte WissenManage.gme wählen.');
+  else if (!f.size) zeige('e3', 'bad', 'Die Datei ist leer. Bitte Schritt 2 wiederholen.');
+  else { datei = f; zeige('e3', 'ok', f.name + ', ' + f.size.toLocaleString('de-DE') + ' Bytes'); }
+  bereit();
+};
+$('schreiben').onclick = async () => {
+  $('schreiben').disabled = true;
+  zeige('e4', 'muted', 'Schreibe … Stift nicht abziehen.');
+  let angelegt = false, gleich = false, problem = null;
+  const t0 = performance.now();
+  try {
+    const soll = new Uint8Array(await datei.arrayBuffer());
+    const h = await ordner.getFileHandle(ZIEL, { create: true });
+    angelegt = true; log('Datei angelegt');
+    const w = await h.createWritable(); log('Schreibzugriff erhalten');
+    await w.write(soll); await w.close(); log('Geschrieben und geschlossen nach ' + Math.round(performance.now() - t0) + ' ms');
+    const ist = new Uint8Array(await (await (await ordner.getFileHandle(ZIEL)).getFile()).arrayBuffer());
+    gleich = ist.length === soll.length && ist.every((b, i) => b === soll[i]);
+    log('Zurückgelesen: ' + ist.length + ' Bytes, ' + (gleich ? 'identisch' : 'ABWEICHEND'));
+    if (!gleich) problem = 'Die zurückgelesene Datei weicht ab.';
+  } catch (e) { problem = fehler(e); log('Fehler: ' + problem); }
+  let rest = '';
+  if (angelegt) {
+    try { await ordner.removeEntry(ZIEL); log('Testdatei gelöscht'); }
+    catch (e) { rest = '\n' + ZIEL + ' liegt noch auf dem Stift und kann von Hand gelöscht werden.'; log('Löschen: ' + fehler(e)); }
+  }
+  if (gleich) zeige('e4', 'ok', 'Es klappt: geschrieben, zurückgelesen' + (rest ? '.' : ' und wieder gelöscht.') + rest);
+  else zeige('e4', 'bad', 'Fehlgeschlagen: ' + problem + rest);
+  $('schreiben').disabled = false;
+};
+$('kopieren').onclick = async () => {
+  try { await navigator.clipboard.writeText($('protokoll').value); zeige('e5', 'ok', 'Kopiert.'); }
+  catch (e) { $('protokoll').select(); zeige('e5', 'muted', 'Bitte den markierten Text von Hand kopieren.'); }
+};
+</script>
+</body>
+</html>
