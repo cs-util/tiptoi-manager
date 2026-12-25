@@ -1,0 +1,81 @@
+.root {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 16px;
+  color: var(--ink);
+  background-color: var(--sunken);
+}
+
+.connected {
+  color: var(--good);
+  background-color: var(--good-ground);
+}
+
+.attention {
+  color: var(--warn);
+  background-color: var(--warn-ground);
+}
+
+.status {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.5rem 0 0.6rem;
+  text-align: left;
+  color: inherit;
+  border-radius: 12px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+  }
+}
+
+.symbol {
+  flex: none;
+  width: 22px;
+  display: flex;
+  justify-content: center;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+  font-size: 0.98rem;
+}
+
+.count {
+  margin-left: 0.5rem;
+}
+
+.error {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--on-accent);
+  background-color: var(--accent);
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--accent-pressed);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+  }
+}
