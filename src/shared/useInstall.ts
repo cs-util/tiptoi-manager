@@ -234,6 +234,11 @@ export const useInstall = (products: Array<Product>) => {
           ? { kind: 'done', saveFailed, copied }
           : { kind: 'failed', result: result as Failure, saveFailed, copied }
       );
+    } catch (e) {
+      // copyToPen reports its failures; this is for anything unforeseen
+      const message = String((e as Error)?.message ?? e);
+      const result: Failure = { ok: false, fileName: names[0], reason: 'other', cleanup: 'nothing-written', message };
+      setPhase({ kind: 'failed', result, saveFailed: false, copied: [] });
     } finally {
       controller.current = null;
       setBusy(false);
@@ -269,7 +274,10 @@ export const useInstall = (products: Array<Product>) => {
     /** Files from an <input type="file" multiple>. */
     pick,
     /** Use the older copy kept in the browser instead of a new download. */
-    useOlder: takeSaved,
+    useOlder: (file: GameFile) => {
+      picked.current.delete(file.fileName);
+      return takeSaved(file);
+    },
     setConfirmed: (fileName: string, value: boolean) => setConfirmedMap((c) => ({ ...c, [fileName]: value })),
     /** Call it in the onClick of a download link; the link itself starts the download. */
     markTapped: (file: GameFile) => rememberTaps((t) => ({ ...t, [file.fileName]: file.version })),

@@ -12,3 +12,5 @@ export type { GameFile, Product } from '../logic/types.ts';
 export { formatBytes } from '../utils/functions.ts';
 export { default as cn } from '../utils/classnames.ts';
 export { default as useOnline } from '../utils/useOnline.ts';
+/** "Über diese Seite": credits, licence, source; belongs at the end of a view's start screen. */
+export { default as AboutPage } from '../app/HeaderNav.tsx';

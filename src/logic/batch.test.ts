@@ -111,3 +111,15 @@ test('deletableFiles keeps files another book on the pen needs', () => {
   assert.deepEqual(names([a, b]), ['own.gme']);
   assert.deepEqual(names([a]), ['own.gme', 'Shared.gme']);
 });
+
+// Why: planInstall calls such a book installed; it must not vanish from the pen's list.
+test('booksOnPen shows a book whose only missing file is no longer offered', () => {
+  const b = book('a', [file('Own.gme'), { ...file('Gone.gme'), unavailableSince: '2026-01-01' }]);
+  const pen = [{ name: 'Own.gme', size: 100 }];
+  assert.deepEqual(
+    booksOnPen([b], pen).books.map((x) => x.product.id),
+    ['a']
+  );
+  const onlyGone = book('b', [{ ...file('Gone.gme'), unavailableSince: '2026-01-01' }]);
+  assert.equal(booksOnPen([onlyGone], pen).books.length, 0);
+});

@@ -33,7 +33,10 @@ export const booksOnPen = <F extends NamedSize>(
   const byFiles = new Map<string, BookOnPen>();
   const claimed = new Set<string>();
   for (const product of products) {
-    const own = product.gameFiles.map((f) => f.fileName.toLowerCase());
+    // a file nobody can get any more does not make the book incomplete
+    const own = product.gameFiles
+      .filter((f) => !f.unavailableSince || names.has(f.fileName.toLowerCase()))
+      .map((f) => f.fileName.toLowerCase());
     if (!own.length || !own.every((n) => names.has(n))) continue;
     own.forEach((n) => claimed.add(n));
     const key = [...own].sort().join('|');
