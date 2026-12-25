@@ -1,7 +1,5 @@
 import react from '@vitejs/plugin-react';
 import autoprefixer from 'autoprefixer';
-import dotenv from 'dotenv';
-import fs from 'fs';
 import postcssMixins from 'postcss-mixins';
 import postcssNesting from 'postcss-nesting';
 import postcssPresetEnv from 'postcss-preset-env';
@@ -9,11 +7,8 @@ import { defineConfig } from 'vite';
 import htmlPlugin from 'vite-plugin-html-config';
 import { VitePWA } from 'vite-plugin-pwa';
 import svgr from 'vite-plugin-svgr';
-import tsconfigPaths from 'vite-tsconfig-paths';
 
 import app from './app.json';
-
-dotenv.config();
 
 /** The site lives at https://cs-util.github.io/tiptoi-manager/ (GitHub Pages). */
 const BASE = '/tiptoi-manager/';
@@ -56,26 +51,16 @@ export default defineConfig({
       ],
     },
   },
-  server: {
-    https: process.env.SSL_KEY && process.env.SSL_CRT ? {
-      key: fs.readFileSync(process.env.SSL_KEY),
-      cert: fs.readFileSync(process.env.SSL_CRT),
-    } : false,
-    port: Number(process.env.PORT) || 3000,
-  },
+  server: { port: Number(process.env.PORT) || 3000 },
+  resolve: { tsconfigPaths: true },
   plugins: [
     react(),
-    tsconfigPaths(),
-    svgr({
-      exportAsDefault: true,
-    }),
+    // the icons are imported as components without a ?react suffix
+    svgr({ include: '**/theme/SVG/icons/*.svg', svgrOptions: { exportType: 'default' } }),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       strategies: 'injectManifest',
-      workbox: {
-        cleanupOutdatedCaches: false,
-      },
       // fonts and icons too, so the page looks the same offline; the book list is
       // not precached, it always comes from the network first
       injectManifest: {
