@@ -130,11 +130,6 @@ const PenShelf: React.FC<{
         </div>
       )}
       <div className={styles.board} />
-      {!connected && (
-        <div className={styles.connect}>
-          <PenConnect />
-        </div>
-      )}
 
       {connected && unknown.length > 0 && (
         <details className={styles.unknown}>
@@ -155,6 +150,10 @@ const PenShelf: React.FC<{
           </ul>
         </details>
       )}
+
+      <div className={styles.connect}>
+        <PenConnect />
+      </div>
 
       {chosen && (
         <Sheet

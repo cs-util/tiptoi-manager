@@ -4,6 +4,7 @@ import ReactDOM from 'react-dom/client';
 import { useIntl } from 'react-intl';
 
 import { FilesContextProvider } from '@app/FilesContext.tsx';
+import AboutPage from '@app/HeaderNav.tsx';
 import { CatalogContextProvider } from '@app/catalog/CatalogContext.tsx';
 import { StorageContextProvider } from '@app/storage/StorageContext.tsx';
 
@@ -18,11 +19,15 @@ const Supported: React.FC<{ children: React.ReactElement }> = ({ children }) => 
   return 'showDirectoryPicker' in window ? (
     children
   ) : (
-    <Notification className={styles.unsupported} type="error">
-      {formatMessage({ id: 'support.warning' })}
-    </Notification>
+    <div className={styles.unsupported}>
+      <Notification type="error">{formatMessage({ id: 'support.warning' })}</Notification>
+      <AboutPage />
+    </div>
   );
 };
+
+// Chrome looks for a new version at a time of its own choosing; ask at every visit
+navigator.serviceWorker?.ready.then((registration) => registration.update()).catch(() => {});
 
 /** Starts a view: shared data around it, the switcher above it. */
 export const mountView = (view: ViewName, App: React.FC, messages?: Record<string, Record<string, string>>) =>

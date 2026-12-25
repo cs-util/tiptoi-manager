@@ -60,8 +60,13 @@ const FilesContext = React.createContext<ContextI>({
 const HIDDEN = ['stickerbogen_starterset.gme', 'schnellstart-anleitung.gme'];
 const ACCESS = { mode: 'readwrite' } as const;
 
+interface PenContent {
+  files: Array<PenFile>;
+  hasIco: boolean;
+}
+
 /** Reads the folder; throws if the pen is gone. */
-const readPen = async (handle: FileSystemDirectoryHandle): Promise<{ files: Array<PenFile>; hasIco: boolean }> => {
+const readPen = async (handle: FileSystemDirectoryHandle): Promise<PenContent> => {
   const entries = await getDirectoryEntries(handle);
   const isFile = (e: FileSystemHandle): e is FileSystemFileHandle => e.kind === 'file';
   const audio = entries
@@ -95,13 +100,28 @@ export const FilesContextProvider = ({ children }: { children?: any }) => {
   /** A tap on "connect" wins over the automatic try at the start. */
   const touched = React.useRef(false);
 
-  const adopt = (handle: FileSystemDirectoryHandle, found: Array<PenFile>) => {
+  /** The user said yes to the candidate although tiptoi.ico is missing. */
+  const accepted = React.useRef(false);
+
+  /**
+   * Uses a folder that was read. Without tiptoi.ico the user is asked first,
+   * also for a remembered one: another USB stick may have its drive letter now.
+   */
+  const adopt = (handle: FileSystemDirectoryHandle, { files: found, hasIco }: PenContent, isAccepted = false) => {
+    if (!hasIco && !isAccepted) {
+      // the folder used before must not receive a copy meant for this one
+      setFiles([]);
+      setDirHandle(null);
+      setCandidate(handle);
+      setPenState('unsure');
+      return;
+    }
     setFiles(found);
     setDirHandle(handle);
     setCandidate(null);
     setPenError(null);
     setPenState('connected');
-    saveFolder(handle).catch(() => {});
+    saveFolder({ handle, accepted: isAccepted }).catch(() => {});
   };
 
   const attempt = async (work: () => Promise<void>) => {
@@ -128,15 +148,12 @@ export const FilesContextProvider = ({ children }: { children?: any }) => {
   const connect = () =>
     attempt(async () => {
       const handle = await getDirectoryHandle();
-      const { files: found, hasIco } = await readPen(handle);
-      if (hasIco) return adopt(handle, found);
-      setCandidate(handle);
-      setPenState('unsure');
+      adopt(handle, await readPen(handle));
     });
 
   const useAnyway = () =>
     attempt(async () => {
-      adopt(candidate, (await readPen(candidate)).files);
+      adopt(candidate, await readPen(candidate), true);
     });
 
   const reconnect = () =>
@@ -145,7 +162,7 @@ export const FilesContextProvider = ({ children }: { children?: any }) => {
         if ((await (candidate as any).requestPermission(ACCESS)) !== 'granted') {
           throw new DOMException('access not granted', 'AbortError');
         }
-        adopt(candidate, (await readPen(candidate)).files);
+        adopt(candidate, await readPen(candidate), accepted.current);
       } catch (e) {
         // the remembered folder is of no use any more: back to the picker
         if ((e as DOMException)?.name !== 'AbortError') {
@@ -159,12 +176,14 @@ export const FilesContextProvider = ({ children }: { children?: any }) => {
 
   React.useEffect(() => {
     (async () => {
-      const handle = await loadFolder();
-      if (!handle || touched.current) return;
+      const stored = await loadFolder();
+      if (!stored || touched.current) return;
+      const { handle } = stored;
       const access = await (handle as any).queryPermission(ACCESS);
       const found = access === 'granted' ? await readPen(handle) : null;
       if (touched.current) return;
-      if (found) return adopt(handle, found.files);
+      if (found) return adopt(handle, found, stored.accepted);
+      accepted.current = stored.accepted;
       setCandidate(handle);
       setPenState('remembered');
     })().catch(() => {
@@ -191,6 +210,13 @@ export const FilesContextProvider = ({ children }: { children?: any }) => {
       setPenError('lost');
     }
   };
+
+  // back to a page the browser kept in memory: the pen may have changed since
+  React.useEffect(() => {
+    const again = (e: PageTransitionEvent) => e.persisted && !busy && reloadFiles();
+    window.addEventListener('pageshow', again);
+    return () => window.removeEventListener('pageshow', again);
+  });
 
   const removeFile = async (name: string) => {
     const removed = await deleteFile(dirHandle, name).then(

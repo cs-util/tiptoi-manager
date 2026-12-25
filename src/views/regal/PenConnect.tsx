@@ -6,7 +6,7 @@ import styles from './PenConnect.module.css';
 import { PenIcon } from './icons.tsx';
 import ui from './ui.module.css';
 
-/** Connect, reconnect or "this does not look like the pen"; one of them is the main button. */
+/** The buttons that fit the pen's state; one is the main button, unless the pen is connected. */
 const PenConnect: React.FC<{ quiet?: boolean }> = ({ quiet = false }) => {
   const { formatMessage } = useIntl();
   const { penState, penError, pending, connect, reconnect, useAnyway } = usePen();
@@ -17,7 +17,6 @@ const PenConnect: React.FC<{ quiet?: boolean }> = ({ quiet = false }) => {
       {formatMessage({ id: text })}
     </button>
   );
-  if (penState === 'connected') return null;
   return (
     <div className={styles.root}>
       {penError && (
@@ -31,7 +30,9 @@ const PenConnect: React.FC<{ quiet?: boolean }> = ({ quiet = false }) => {
         </p>
       )}
       <div className={styles.buttons}>
-        {penState === 'unsure' ? (
+        {penState === 'connected' ? (
+          button('pen-other', 'directory.picker.other', connect, cn(ui.button, ui.quiet))
+        ) : penState === 'unsure' ? (
           <React.Fragment>
             {button('pen-connect', 'directory.picker.other', connect, main)}
             {button('pen-anyway', 'directory.picker.anyway', useAnyway, ui.button)}

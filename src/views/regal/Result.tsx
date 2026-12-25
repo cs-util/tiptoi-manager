@@ -91,6 +91,7 @@ const Result: React.FC<{
             </button>
           )
         )}
+        {reason === 'denied' && dirHandle && <PenConnect />}
         {rest > 0 && (
           <button
             type="button"

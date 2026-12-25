@@ -48,7 +48,14 @@ const PenScreen: React.FC<Props> = ({ step, onBack, onClose, onContinue, notes }
         </Quiet>
       </React.Fragment>
     ),
-    connected: <Action onClick={onContinue}>{formatMessage({ id: 'scannen.next' })}</Action>,
+    connected: (
+      <React.Fragment>
+        <Action onClick={onContinue}>{formatMessage({ id: 'scannen.next' })}</Action>
+        <Quiet icon="folder" disabled={pending} onClick={connect}>
+          {formatMessage({ id: 'directory.picker.other' })}
+        </Quiet>
+      </React.Fragment>
+    ),
   }[penState];
 
   return (

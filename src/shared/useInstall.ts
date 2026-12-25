@@ -110,6 +110,10 @@ export const useInstall = (products: Array<Product>) => {
   const savedKey = savedFiles.map((s) => `${s.fileName}/${s.version}/${s.size}`).join('|');
   React.useEffect(() => {
     plan.relevant.forEach((f) => {
+      // checked before: another book in the list must not undo "use it anyway"
+      const source = sources[f.file.fileName];
+      const kept = savedFiles.find((s) => s.fileName === f.file.fileName);
+      if (source?.origin === 'saved' && source.version === kept?.version && source.blob.size === kept.size) return;
       if (f.saved === 'current' || (f.saved && !f.downloadable)) takeSaved(f.file);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,6 +186,11 @@ export const useInstall = (products: Array<Product>) => {
 
   /** Copies everything needed, or with onlyReady the files that are ready now. */
   const copy = async (onlyReady = false) => {
+    if (!needed.length) {
+      // a file that was written but not read back turned out complete
+      setPhase({ kind: 'select' });
+      return;
+    }
     const batch = (onlyReady ? readyFiles : needed).map((f) => ({ file: f.file, source: sources[f.file.fileName] }));
     if (!dirHandle || controller.current || !batch.length || !batch.every((b) => usable(b.file.fileName))) return;
     const names = batch.map((b) => b.file.fileName);

@@ -384,7 +384,8 @@ const Flow: React.FC<Props> = ({ book, canScan, onLeave, onNext, onDone }) => {
       );
     }
 
-    if (phase.kind === 'failed') return failedScreen();
+    // cancelled during the last check: the file may be complete after all
+    if (phase.kind === 'failed' && needed.length > 0) return failedScreen();
 
     if (install.unavailable) {
       return (

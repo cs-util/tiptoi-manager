@@ -39,11 +39,10 @@ const Copying: React.FC<{
       <p className={cn(ui.note, ui.bad, styles.warning)} role="status">
         {formatMessage({ id: 'regal.copying.warning' })}
       </p>
-      {!written && (
-        <button type="button" data-testid="cancel" className={ui.button} onClick={install.cancel}>
-          {formatMessage({ id: 'install.cancel' })}
-        </button>
-      )}
+      {/* stays at 100 %: the pen may hang while the file is being closed */}
+      <button type="button" data-testid="cancel" className={ui.button} onClick={install.cancel}>
+        {formatMessage({ id: 'install.cancel' })}
+      </button>
     </section>
   );
 };
