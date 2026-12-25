@@ -1,0 +1,77 @@
+/* Buttons and notes used by every part of this view. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--r-line-strong);
+  border-radius: 14px;
+  color: var(--r-ink);
+  background: var(--r-paper);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  svg {
+    flex: none;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--r-focus);
+    outline-offset: 2px;
+  }
+}
+
+.primary {
+  border-color: var(--r-accent);
+  color: var(--r-on-accent);
+  background: var(--r-accent);
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+.danger {
+  border-color: var(--r-bad);
+  color: var(--r-bad);
+}
+
+.quiet {
+  border-color: transparent;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.wide {
+  width: 100%;
+}
+
+.note {
+  padding: 0.7rem 0.9rem;
+  border-left: 5px solid var(--r-line-strong);
+  border-radius: 4px 12px 12px 4px;
+  color: var(--r-ink);
+  background: var(--r-paper);
+  overflow-wrap: anywhere;
+}
+
+.bad {
+  border-color: var(--r-bad);
+}
+
+.good {
+  border-color: var(--r-good);
+}

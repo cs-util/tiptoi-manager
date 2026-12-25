@@ -1,0 +1,124 @@
+.root {
+  padding-top: 0.9rem;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 var(--r-side);
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 900;
+  }
+}
+
+ul.books {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.7rem var(--r-side) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  li {
+    flex: none;
+  }
+}
+
+.book {
+  position: relative;
+  display: flex;
+  width: 82px;
+  height: 104px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--r-focus);
+  }
+}
+
+.badge {
+  position: absolute;
+  inset: auto 0 6px;
+  width: fit-content;
+  margin: auto;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  color: var(--r-on-accent);
+  background: var(--r-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.board {
+  height: 14px;
+  background: var(--r-board);
+  border-top: 2px solid var(--r-board-top);
+  box-shadow: 0 5px 8px -3px var(--r-board-shadow);
+}
+
+.lying {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  padding: 0.6rem var(--r-side) 0;
+
+  p {
+    flex: 1 1 0;
+    max-width: 34rem;
+    padding-bottom: 0.7rem;
+  }
+}
+
+.pen {
+  flex: none;
+  width: min(42%, 230px);
+}
+
+.connect {
+  padding: 0.9rem var(--r-side) 0;
+
+  @media (min-width: 801px) {
+    max-width: 560px;
+  }
+}
+
+.unknown {
+  padding: 0.5rem var(--r-side) 0;
+
+  summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+}
+
+.files {
+  max-width: 640px;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--r-line);
+  }
+
+  span {
+    min-width: 0;
+  }
+}
+
+.small {
+  font-size: 0.9rem;
+}
+
+.portrait {
+  height: 170px;
+}

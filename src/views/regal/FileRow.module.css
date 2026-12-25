@@ -1,0 +1,86 @@
+.root {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 0.7rem;
+  padding: 0.7rem 0.8rem;
+  border-bottom: 1px solid var(--r-line);
+  scroll-margin: 1rem 0 12rem;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+}
+
+.next {
+  background: var(--r-picked);
+  box-shadow: inset 5px 0 0 var(--r-accent);
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--r-line-strong);
+  border-radius: 50%;
+}
+
+.done .tick {
+  border-color: var(--r-good);
+  color: var(--r-paper);
+  background: var(--r-good);
+}
+
+.troubled .tick {
+  border-color: var(--r-bad);
+  color: var(--r-bad);
+}
+
+.what {
+  display: grid;
+  gap: 0.1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-size: 0.8rem;
+  color: var(--r-ink-soft);
+}
+
+.text {
+  font-size: 0.9rem;
+}
+
+.done .text {
+  color: var(--r-good);
+  font-weight: 700;
+}
+
+.troubled .text {
+  color: var(--r-bad);
+}
+
+.load {
+  flex-direction: column;
+  gap: 0.1rem;
+  width: 86px;
+  padding: 0.35rem 0.3rem;
+  font-size: 0.8rem;
+}
+
+.next .load {
+  border-color: var(--r-accent);
+  color: var(--r-accent-text);
+}
+
+.tapped {
+  border-style: dashed;
+  font-weight: 500;
+}
+
+.extra {
+  grid-column: 2 / -1;
+  padding-top: 0.4rem;
+}
