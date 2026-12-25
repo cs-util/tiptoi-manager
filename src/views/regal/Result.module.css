@@ -1,0 +1,61 @@
+.root {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1.5rem var(--r-side) calc(1.5rem + env(safe-area-inset-bottom));
+
+  h2 {
+    font-size: 1.6rem;
+    font-weight: 900;
+  }
+}
+
+.books {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--r-paper);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.7rem 0.9rem;
+
+    & + li {
+      border-top: 1px solid var(--r-line);
+    }
+
+    & > span:last-child {
+      display: grid;
+      gap: 0.2rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.cover {
+  flex: none;
+  display: flex;
+  width: 62px;
+  height: 78px;
+}
+
+.good {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--r-good);
+  font-weight: 700;
+}
+
+.actions {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.shelf {
+  margin: 0 calc(-1 * var(--r-side));
+}
