@@ -1,4 +1,4 @@
-import { type Product, useSelection } from '@shared';
+import { AboutPage, type Product, useSelection } from '@shared';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
@@ -30,6 +30,7 @@ const App: React.FC = () => {
       <Books onOpen={openBook} onOpenPen={openPen} />
       <div className={styles.inner}>
         <p className={styles.footer}>{formatMessage({ id: 'aufgeraeumt.footer' })}</p>
+        <AboutPage />
       </div>
       {book && (
         <InstallSheet

@@ -4,8 +4,13 @@ const useOnline = (): boolean => {
   const [isOnline, setIsOnline] = React.useState<boolean>(navigator.onLine);
 
   React.useEffect(() => {
-    window.addEventListener('online', () => setIsOnline(true));
-    window.addEventListener('offline', () => setIsOnline(false));
+    const update = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
   }, []);
 
   return isOnline;

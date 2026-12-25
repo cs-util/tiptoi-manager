@@ -1,4 +1,4 @@
-import { usePen } from '@shared';
+import { AboutPage, usePen } from '@shared';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
@@ -75,6 +75,7 @@ const PenScreen: React.FC<Props> = ({ step, onBack, onClose, onContinue, notes }
       )}
       {notes}
       {penState === 'connected' && <PenBooks />}
+      {!step && <AboutPage />}
     </Screen>
   );
 };

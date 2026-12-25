@@ -113,3 +113,7 @@
     line-height: 1.25;
   }
 }
+
+.about {
+  padding: 1rem var(--r-side) 1.5rem;
+}

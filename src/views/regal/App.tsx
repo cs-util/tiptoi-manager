@@ -1,4 +1,4 @@
-import { CATALOG_STATE, type Product, useCatalog, useInstall, usePen, useSelection } from '@shared';
+import { AboutPage, CATALOG_STATE, type Product, useCatalog, useInstall, usePen, useSelection } from '@shared';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
@@ -145,6 +145,9 @@ const App: React.FC = () => {
       <div className={styles.shelves} style={packing ? { display: 'none' } : undefined}>
         <PenShelf onUpdate={(book) => !isSelected(book) && tap(book, 'update')} />
         <Wall isStacked={isSelected} onTap={tap} />
+        <div className={styles.about}>
+          <AboutPage />
+        </div>
         <div className={styles.bottom}>
           <p className={styles.note} role="status">
             {note && <span>{note.text}</span>}

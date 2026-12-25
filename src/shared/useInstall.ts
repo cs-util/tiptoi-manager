@@ -138,7 +138,10 @@ export const useInstall = (products: Array<Product>) => {
     const from = s.origin === 'saved' ? `${formatMessage({ id: 'install.fromBrowser' })} ` : '';
     if (s.verdict.kind === 'ok') return from + formatMessage({ id: 'install.check.ok' });
     if (s.verdict.kind === 'reject') return from + formatMessage({ id: `install.check.${s.verdict.reason}` });
-    const sizes = { actual: formatBytes(s.blob.size), expected: formatBytes(file.size) };
+    // a difference of a few bytes disappears in "68.08 MiB": name the bytes then
+    const same = formatBytes(s.blob.size) === formatBytes(file.size);
+    const size = (bytes: number) => (same ? `${bytes} Bytes` : formatBytes(bytes));
+    const sizes = { actual: size(s.blob.size), expected: size(file.size) };
     return from + s.verdict.reasons.map((r) => formatMessage({ id: `install.check.${r}` }, sizes)).join(' ');
   };
 
