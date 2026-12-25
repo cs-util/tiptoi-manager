@@ -1,0 +1,173 @@
+.cover {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.file {
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+  background-color: var(--sunken);
+}
+
+.fileMain {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+}
+
+.fileText {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.fileName {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fileStatus {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.ok,
+.onPen,
+.good {
+  color: var(--good);
+}
+
+.confirm {
+  color: var(--warn);
+}
+
+.reject {
+  color: var(--bad);
+}
+
+.fileLink {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--accent-text);
+  background-color: var(--surface);
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+  }
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0 1.4rem;
+  text-align: center;
+
+  h3 {
+    font-size: 1.5rem;
+  }
+}
+
+.bigCheck {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 0.4rem;
+  border-radius: 50%;
+  color: var(--good);
+  background-color: var(--good-ground);
+}
+
+.eject {
+  max-width: 34ch;
+  color: var(--ink-soft);
+}
+
+.copying {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 0 1.4rem;
+  text-align: center;
+}
+
+.percent {
+  font-size: 3.4rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  span {
+    font-size: 1.6rem;
+  }
+}
+
+.track {
+  width: 100%;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background-color: var(--sunken);
+
+  span {
+    display: block;
+    height: 100%;
+    background-color: var(--accent);
+    transform-origin: left;
+    transition: transform 200ms linear;
+  }
+}
+
+.copyingFile {
+  max-width: 100%;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 14px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--warn);
+  background-color: var(--warn-ground);
+}
+
+/* opened through the button; hidden without leaving the page */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

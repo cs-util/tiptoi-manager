@@ -1,0 +1,113 @@
+.root {
+  --page: #eef3f2;
+  --surface: #fff;
+  --sunken: #e6edec;
+  --line: #d6e0df;
+  --ink: #1b2b2d;
+  --ink-soft: #526467;
+  --accent: #0b6e75;
+  --accent-pressed: #07545a;
+  --accent-text: #0b6e75;
+  --on-accent: #fff;
+  --focus: #e08a00;
+  --good: #17653a;
+  --good-ground: #dcf1e3;
+  --warn: #7a4700;
+  --warn-ground: #ffeecb;
+  --bad: #96231b;
+  --bad-ground: #fde4e0;
+  --bad-fill: #b3261e;
+
+  min-height: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  color: var(--ink);
+  background-color: var(--page);
+
+  /* the shared styles colour every button with it */
+  --c-p: var(--ink);
+
+  @mixin mobile {
+    min-height: calc(100vh - 44px);
+  }
+}
+
+@define-mixin dark {
+  --page: #132022;
+  --surface: #1d2d30;
+  --sunken: #2a3d40;
+  --line: #34494c;
+  --ink: #e6efee;
+  --ink-soft: #a5b8b9;
+  --accent: #5cc4c6;
+  --accent-pressed: #44a9ab;
+  --accent-text: #7ad5d6;
+  --on-accent: #06292b;
+  --focus: #ffb545;
+  --good: #92dbab;
+  --good-ground: #1c4630;
+  --warn: #ffd58a;
+  --warn-ground: #4a3510;
+  --bad: #ffb9b1;
+  --bad-ground: #55231f;
+  --bad-fill: #b83a31;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not([color-scheme='light']) .root {
+    @mixin dark;
+  }
+}
+
+body[color-scheme='dark'] .root {
+  @mixin dark;
+}
+
+.inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+
+  @mixin mobile {
+    padding: 0 1rem;
+  }
+}
+
+.title {
+  padding: 1.4rem 0 0.4rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.01em;
+
+  @mixin mobile {
+    padding: 0.9rem 0 0.2rem;
+    font-size: 1.4rem;
+  }
+}
+
+/* pen and search stay in sight; the chips scroll away to leave room for covers */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--page);
+}
+
+.barInner {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+
+  @mixin mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.footer {
+  padding: 2.5rem 0 2rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
