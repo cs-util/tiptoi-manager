@@ -13,9 +13,12 @@ body {
   right: 0;
   left: 0;
   top: 0;
+  display: flex;
+  flex-direction: column;
 
   /* phones: the page scrolls as a whole (see App.module.css) */
   @mixin mobile {
     position: static;
+    min-height: 100vh;
   }
 }

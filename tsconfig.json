@@ -30,6 +30,9 @@
       "@utils/*": [
         "src/utils/*"
       ],
+      "@shared": [
+        "src/shared/index.ts"
+      ],
       "@theme": [
         "src/theme/index.ts"
       ]

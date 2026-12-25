@@ -53,6 +53,8 @@ export default defineConfig({
   },
   server: { port: Number(process.env.PORT) || 3000 },
   resolve: { tsconfigPaths: true },
+  // one page per view; the links between them are in src/shared/ViewSwitcher.tsx
+  build: { rollupOptions: { input: ['index.html', 'aufgeraeumt.html', 'scannen.html', 'regal.html'] } },
   plugins: [
     react(),
     // the icons are imported as components without a ?react suffix

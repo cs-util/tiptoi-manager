@@ -2,7 +2,7 @@ import React from 'react';
 import { useIntl } from 'react-intl';
 
 import DirectoryPicker from '@app/DirectoryPicker.tsx';
-import { useDirHandle, usePenFiles } from '@app/FilesContext.tsx';
+import { usePen } from '@app/FilesContext.tsx';
 import PenFile from '@app/Pen/PenFile.tsx';
 
 import cn from '@utils/classnames.ts';
@@ -10,14 +10,9 @@ import cn from '@utils/classnames.ts';
 import styles from './Pen.module.css';
 
 const Pen: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { files, reloadFiles } = usePenFiles();
-  const [dirHandle] = useDirHandle();
+  const { files, dirHandle } = usePen();
 
   const { formatMessage } = useIntl();
-
-  React.useEffect(() => {
-    reloadFiles();
-  }, [dirHandle]);
 
   return (
     <div className={cn(className, styles.root)}>

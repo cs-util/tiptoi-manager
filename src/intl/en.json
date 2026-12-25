@@ -6,7 +6,6 @@
   "directory.picker.error.dir": "This folder has no tiptoi.ico. Is it really the pen? Newer pens may reject files when it is missing.",
   "directory.picker.anyway": "Use this folder anyway",
   "directory.picker.other": "Choose another folder",
-  "directory.picker.cancelled": "No folder chosen.",
   "filter.title": "Search",
   "filter.search.placeholder": "search..",
   "filter.search.categories.title": "Categories",
@@ -82,5 +81,14 @@
   "install.cleanup.remove-failed": "The incomplete file \"{fileName}\" could not be removed; please delete it on the pen.",
   "install.cleanup.existing-kept": "The file \"{fileName}\" on the pen may be incomplete; please copy it again.",
   "install.check.checksum": "checksum does not match (file damaged?). Use it anyway?",
-  "install.cleanup.unverified": "The file \"{fileName}\" was written but not checked any more. If the pen does not play it, please copy it again."
+  "install.cleanup.unverified": "The file \"{fileName}\" was written but not checked any more. If the pen does not play it, please copy it again.",
+  "pen.error.cancelled": "No folder chosen.",
+  "pen.error.lost": "The pen cannot be reached any more. Plug it in and connect it again.",
+  "pen.error.failed": "The folder could not be opened. Please try again.",
+  "pen.reconnect": "Reconnect pen",
+  "view.switch": "Switch view",
+  "view.current": "Current",
+  "view.aufgeraeumt": "Tidy",
+  "view.scannen": "Scan",
+  "view.regal": "Bookshelf"
 }

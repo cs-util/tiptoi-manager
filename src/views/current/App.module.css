@@ -1,5 +1,5 @@
 .root {
-  height: 100vh;
+  height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -12,15 +12,8 @@
 }
 
 .main {
-  height: calc(100vh - 6rem);
+  height: calc(100% - 6rem);
   display: flex;
-}
-
-.error {
-  margin: 0 auto;
-  align-self: center;
-  width: 90%;
-  max-width: 600px;
 }
 
 .pen {
@@ -95,7 +88,6 @@
   .root,
   .main {
     height: auto;
-    min-height: 100vh;
   }
 
   .main {
