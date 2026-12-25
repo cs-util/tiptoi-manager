@@ -1,0 +1,74 @@
+.action,
+.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 3px solid var(--s-ink);
+    outline-offset: 3px;
+  }
+
+  & svg {
+    flex: none;
+    width: 1.5em;
+    height: 1.5em;
+  }
+}
+
+.action {
+  min-height: 4rem;
+  padding: 0.8rem 1.2rem;
+  border-radius: 1.4rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--s-on-action);
+  background-color: var(--s-action);
+  /* a solid edge below: looks like a key to press */
+  box-shadow: 0 5px 0 var(--s-action-edge);
+  transition: transform 80ms, box-shadow 80ms;
+
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--s-action-edge);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+}
+
+.huge {
+  min-height: 6rem;
+  font-size: 1.65rem;
+}
+
+.quiet {
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--s-link);
+
+  &:hover {
+    background-color: var(--s-hover);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.spinner {
+  @mixin spinner 1.3em, 3px solid currentColor;
+  flex: none;
+}
