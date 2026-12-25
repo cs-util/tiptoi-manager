@@ -1,0 +1,79 @@
+.root {
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.item {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--s-line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.size {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 400;
+  color: var(--s-soft);
+}
+
+.file {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 0.5rem;
+  background-color: var(--s-hover);
+
+  & svg {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+}
+
+.trash {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  color: var(--s-ink);
+  background-color: var(--s-hover);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--s-action);
+  }
+
+  & svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.ask {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem 0 0.4rem;
+  text-align: center;
+}
+
+.empty {
+  margin-top: 1rem;
+  color: var(--s-soft);
+}

@@ -1,0 +1,361 @@
+@define-mixin night {
+  --s-paper: #20262a;
+  --s-ink: #f4efe4;
+  --s-soft: #c3c9cb;
+  --s-link: #8fd6e2;
+  --s-hover: rgba(255, 255, 255, 0.07);
+  --s-line: #48545a;
+  --s-action: #ffd257;
+  --s-action-edge: #b98d14;
+  --s-on-action: #2b2205;
+  --s-go: #54430f;
+  --s-wait: #1c4854;
+  --s-good: #1f4f31;
+  --s-stop: #613325;
+  --s-pic-paper: #f4efe4;
+  --s-pic-shade: #cfc8b8;
+  color-scheme: dark;
+}
+
+.root {
+  --s-paper: #fff;
+  --s-ink: #1d2b30;
+  --s-soft: #4a5a60;
+  --s-link: #0b5a66;
+  --s-hover: rgba(16, 102, 114, 0.08);
+  --s-line: #ccd6d9;
+  --s-action: #106672;
+  --s-action-edge: #0a434b;
+  --s-on-action: #fff;
+  --s-go: #ffd257;
+  --s-wait: #b9e2ee;
+  --s-good: #b4e4b6;
+  --s-stop: #ffc7b0;
+  /* the pictures keep dark outlines on light shapes in both modes */
+  --s-pic-paper: #fff;
+  --s-pic-shade: #dfe6e8;
+  --s-pic-ink: #1d2b30;
+  --s-pic-pen: #f07f13;
+  --s-pic-accent: #106672;
+
+  /* the switcher above is 44px high */
+  min-height: calc(100vh - 44px);
+  min-height: calc(100dvh - 44px);
+  display: flex;
+  flex-direction: column;
+  color: var(--s-ink);
+  background-color: var(--s-paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not([color-scheme='light']) .root {
+    @mixin night;
+  }
+}
+
+body[color-scheme='dark'] .root {
+  @mixin night;
+}
+
+.go {
+  --s-tone: var(--s-go);
+}
+
+.wait {
+  --s-tone: var(--s-wait);
+}
+
+.good {
+  --s-tone: var(--s-good);
+}
+
+.stop {
+  --s-tone: var(--s-stop);
+}
+
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--s-tone);
+  border-radius: 0 0 50% 50% / 0 0 2.2rem 2.2rem;
+  overflow: hidden;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+  padding: 0.3rem 0.5rem;
+}
+
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  color: var(--s-ink);
+
+  & svg {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--s-ink);
+  }
+}
+
+button.round {
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--s-hover);
+  }
+}
+
+.pen {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.8rem;
+  padding: 0 1rem 0 0.8rem;
+  border-radius: 1.4rem;
+  border: 2px solid var(--s-ink);
+  font-weight: 700;
+  color: var(--s-ink);
+  cursor: pointer;
+
+  & svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--s-ink);
+    outline-offset: 2px;
+  }
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid var(--s-ink);
+  color: var(--s-ink);
+  opacity: 0.55;
+
+  & svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  & + & {
+    margin-left: 1rem;
+
+    &::before {
+      content: '';
+      position: absolute;
+      right: calc(100% + 2px);
+      width: 1rem;
+      height: 2px;
+      background-color: var(--s-ink);
+    }
+  }
+}
+
+.past,
+.now {
+  opacity: 1;
+}
+
+.now {
+  color: var(--s-tone);
+  background-color: var(--s-ink);
+  transform: scale(1.2);
+}
+
+.picture {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: clamp(8rem, 26vh, 13rem);
+  padding: 0.3rem 1.5rem 1.6rem;
+
+  & > svg {
+    width: 100%;
+    max-width: 22rem;
+    max-height: min(21rem, 34vh);
+  }
+}
+
+.waiting {
+  position: absolute;
+  inset: auto 30% 1rem;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: rgba(0, 0, 0, 0.15);
+
+  &::after {
+    content: '';
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: 3px;
+    background-color: var(--s-ink);
+    animation: wander 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes wander {
+  to {
+    transform: translateX(150%);
+  }
+}
+
+.body {
+  flex: none;
+  padding: 1.3rem 1.3rem 0.5rem;
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(1.7rem, 7.4vw, 2.2rem);
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.text {
+  margin-top: 0.6rem;
+  font-size: 1.15rem;
+  line-height: 1.4;
+  color: var(--s-soft);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin-top: 0.8rem;
+  padding: 0.7rem 1rem;
+  border-radius: 1rem;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background-color: var(--s-hover);
+}
+
+/* the action stays in reach of the thumb when a screen is longer than the phone */
+.actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem 1.3rem calc(0.9rem + env(safe-area-inset-bottom));
+  background-color: var(--s-paper);
+}
+
+@media (min-width: 801px) {
+  .stage {
+    flex: 0 1 auto;
+    height: 46vh;
+    min-height: 19rem;
+  }
+
+  .bar {
+    width: 100%;
+    max-width: 44rem;
+    margin: 0 auto;
+  }
+
+  .body,
+  .actions {
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto;
+  }
+
+  .body {
+    padding-top: 2rem;
+  }
+}
+
+/* phone on its side: picture left, words right */
+@media (max-height: 520px) and (min-width: 560px) {
+  .root {
+    display: grid;
+    grid-template: 1fr auto / 42% 1fr;
+  }
+
+  .stage {
+    grid-row: 1 / 3;
+    height: auto;
+    min-height: 0;
+    border-radius: 0 2rem 2rem 0;
+  }
+
+  .picture {
+    min-height: 0;
+  }
+
+  .body {
+    align-self: center;
+  }
+}
+
+/* small phones: words and buttons before pictures */
+@media (max-height: 700px) and (max-width: 559px) {
+  .picture {
+    min-height: 6.5rem;
+    padding-bottom: 1.2rem;
+
+    & > svg {
+      max-height: 24vh;
+    }
+  }
+
+  .body {
+    padding-top: 0.9rem;
+  }
+
+  .text {
+    margin-top: 0.4rem;
+    font-size: 1.05rem;
+  }
+
+  .actions {
+    gap: 0.3rem;
+    padding-top: 0.6rem;
+    padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* the percentage is read from across the room, so it stays big */
+.picture > svg[data-ring] {
+  max-height: min(21rem, 40vh);
+}
+
+@media (max-height: 520px) {
+  .picture > svg {
+    max-height: 48vh;
+  }
+}

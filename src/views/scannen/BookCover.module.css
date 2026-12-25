@@ -1,0 +1,78 @@
+.root {
+  position: relative;
+  width: fit-content;
+}
+
+.image {
+  display: block;
+  width: auto;
+  height: clamp(9rem, 30vh, 17rem);
+  max-width: 70vw;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  background-color: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.blank {
+  display: grid;
+  place-items: center;
+  width: 11rem;
+  height: 14rem;
+  padding: 1rem;
+  border-radius: 0.3rem 0.9rem 0.9rem 0.3rem;
+  border-left: 0.7rem solid rgba(0, 0, 0, 0.3);
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: #fff;
+  background-color: #106672;
+}
+
+.badge {
+  position: absolute;
+  right: -1.2rem;
+  bottom: -1rem;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  border: 4px solid var(--s-tone);
+  color: var(--s-on-action);
+  background-color: var(--s-action);
+
+  & svg {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+}
+
+.small {
+  flex: none;
+
+  & .image,
+  & .blank {
+    width: 4rem;
+    height: 4rem;
+    box-shadow: none;
+  }
+
+  & .blank {
+    padding: 0;
+    border-left-width: 0.3rem;
+  }
+
+  & svg {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .root:not(.small) .image {
+    height: 8rem;
+  }
+}
