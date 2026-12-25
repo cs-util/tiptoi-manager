@@ -148,6 +148,11 @@ export const FilesContextProvider = ({ children }: { children?: any }) => {
   const connect = () =>
     attempt(async () => {
       const handle = await getDirectoryHandle();
+      // from here on nothing may be copied to the folder used before
+      setFiles([]);
+      setDirHandle(null);
+      setCandidate(null);
+      setPenState('none');
       adopt(handle, await readPen(handle));
     });
 
