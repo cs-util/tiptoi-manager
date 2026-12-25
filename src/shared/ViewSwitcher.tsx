@@ -8,7 +8,7 @@ import cn from '@utils/classnames.ts';
 import styles from './ViewSwitcher.module.css';
 
 /** Views and their pages; every page is an input in vite.config.ts. */
-const VIEWS = { current: '', aufgeraeumt: 'aufgeraeumt.html', scannen: 'scannen.html', regal: 'regal.html' } as const;
+const VIEWS = { aufgeraeumt: '', scannen: 'scannen.html', regal: 'regal.html', klassisch: 'klassisch.html' } as const;
 export type ViewName = keyof typeof VIEWS;
 
 /** Links to the other views; locked while a copy runs. */

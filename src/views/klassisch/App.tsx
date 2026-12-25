@@ -51,7 +51,7 @@ const App = () => {
   );
 };
 
-mountView('current', () => (
+mountView('klassisch', () => (
   <InstallContextProvider>
     <App />
   </InstallContextProvider>
