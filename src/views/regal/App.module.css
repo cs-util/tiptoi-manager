@@ -1,0 +1,119 @@
+/* Painted wall, birch boards, one red for everything that was picked or comes next. */
+.root {
+  --r-side: 1rem;
+  --r-wall: #c9dfdc;
+  --r-paper: #fbfdfc;
+  --r-ink: #17343a;
+  --r-ink-soft: #4b666b;
+  --r-line: #d3e0de;
+  --r-line-strong: #6d8c8f;
+  --r-board: #e2b678;
+  --r-board-top: #f2d3a2;
+  --r-on-board: #3b250b;
+  --r-board-shadow: rgba(60, 45, 20, 0.45);
+  --r-cover-shadow: rgba(23, 52, 58, 0.3);
+  --r-accent: #c2331c;
+  --r-accent-text: #b22c17;
+  --r-on-accent: #fff;
+  --r-picked: #fbe3dc;
+  --r-good: #21723b;
+  --r-bad: #a51919;
+  --r-focus: #1b5fc4;
+  --r-pen: #f08a12;
+  --r-pen-tip: #17343a;
+  --r-pen-detail: rgba(23, 52, 58, 0.55);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  /* the shared text colour, which buttons use */
+  --c-p: var(--r-ink);
+  color: var(--r-ink);
+  background: var(--r-wall);
+
+  /* the switcher above takes 44px */
+  @mixin mobile {
+    min-height: calc(100vh - 44px);
+    min-height: calc(100dvh - 44px);
+  }
+
+  @media (min-width: 801px) {
+    --r-side: 2rem;
+  }
+}
+
+@define-mixin night {
+  --r-wall: #14292e;
+  --r-paper: #1f3a40;
+  --r-ink: #eaf3f1;
+  --r-ink-soft: #abc4c5;
+  --r-line: #35545a;
+  --r-line-strong: #7d9da0;
+  --r-board: #6e4a26;
+  --r-board-top: #94693a;
+  --r-on-board: #fdeeda;
+  --r-board-shadow: rgba(0, 0, 0, 0.6);
+  --r-cover-shadow: rgba(0, 0, 0, 0.5);
+  --r-accent: #d1432b;
+  --r-accent-text: #ffab98;
+  --r-picked: #4a3230;
+  --r-good: #86d89c;
+  --r-bad: #ffa59b;
+  --r-focus: #8fc0ff;
+  --r-pen-tip: #eaf3f1;
+  --r-pen-detail: rgba(10, 25, 28, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(body:not([color-scheme='light'])) .root {
+    @mixin night;
+  }
+}
+
+:global(body[color-scheme='dark']) .root {
+  @mixin night;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.shelves {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.bottom {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  margin-top: auto;
+}
+
+.note {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem 0.6rem;
+  pointer-events: none;
+
+  span {
+    padding: 0.5rem 0.9rem;
+    border-radius: 12px;
+    color: var(--r-paper);
+    background: var(--r-ink);
+    line-height: 1.25;
+  }
+}
+
+.about {
+  padding: 1rem var(--r-side) 1.5rem;
+}

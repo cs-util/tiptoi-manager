@@ -1,0 +1,28 @@
+.root {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.empty {
+  fill: var(--r-paper);
+  stroke: var(--r-line-strong);
+  stroke-width: 2;
+}
+
+.full {
+  fill: var(--r-pen);
+}
+
+.tip {
+  fill: var(--r-pen-tip);
+}
+
+.details {
+  fill: var(--r-pen-detail);
+}
+
+.level {
+  transform-origin: left;
+  transition: transform 0.4s ease-out;
+}

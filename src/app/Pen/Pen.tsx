@@ -1,8 +1,9 @@
+import { Button, Notification } from '@theme';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
 import DirectoryPicker from '@app/DirectoryPicker.tsx';
-import { useDirHandle, usePenFiles } from '@app/FilesContext.tsx';
+import { usePen } from '@app/FilesContext.tsx';
 import PenFile from '@app/Pen/PenFile.tsx';
 
 import cn from '@utils/classnames.ts';
@@ -10,14 +11,9 @@ import cn from '@utils/classnames.ts';
 import styles from './Pen.module.css';
 
 const Pen: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { files, reloadFiles } = usePenFiles();
-  const [dirHandle] = useDirHandle();
+  const { files, dirHandle, penError, pending, busy, connect } = usePen();
 
   const { formatMessage } = useIntl();
-
-  React.useEffect(() => {
-    reloadFiles();
-  }, [dirHandle]);
 
   return (
     <div className={cn(className, styles.root)}>
@@ -31,6 +27,18 @@ const Pen: React.FC<{ className?: string }> = ({ className = '' }) => {
               </li>
             ))}
           </ul>
+          {penError && <Notification type="error">{formatMessage({ id: `pen.error.${penError}` })}</Notification>}
+          <Button
+            id="pen-other"
+            className={styles.other}
+            layout="ghost"
+            color="black"
+            size="small"
+            onClick={connect}
+            disabled={pending || busy}
+          >
+            {formatMessage({ id: 'directory.picker.other' })}
+          </Button>
         </React.Fragment>
       ) : (
         <DirectoryPicker />

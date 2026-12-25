@@ -92,6 +92,10 @@ export const StorageContextProvider: React.FC<{
     checkSpace();
     reloadSaved();
     navigator.storage?.persisted?.().then(setPersisted);
+    // back to a page the browser kept in memory: another view may have saved files
+    const again = (e: PageTransitionEvent) => e.persisted && reloadSaved();
+    window.addEventListener('pageshow', again);
+    return () => window.removeEventListener('pageshow', again);
   }, []);
 
   const persist = async () => {

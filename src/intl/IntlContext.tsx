@@ -19,12 +19,14 @@ const IntlContext = React.createContext<{
 
 export const IntlContextProvider: React.FC<{
   children: React.ReactElement;
-}> = ({ children }) => {
+  /** Texts of one view, by language; English fills the gaps. */
+  extra?: Record<string, Record<string, string>>;
+}> = ({ children, extra }) => {
   const [language, setLanguage] = React.useState<string>(defaultLanguage);
 
   const messages = React.useMemo<Record<string, string>>(
-    () => MESSAGES[language],
-    [language]
+    () => ({ ...MESSAGES[language], ...extra?.en, ...extra?.[language] }),
+    [language, extra]
   );
 
   React.useEffect(() => {

@@ -1,0 +1,230 @@
+.root {
+  padding-top: 1.6rem;
+}
+
+.head {
+  padding: 0 var(--r-side);
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 900;
+  }
+
+  p {
+    margin-top: 0.25rem;
+  }
+}
+
+.note {
+  margin: 0.8rem var(--r-side) 0;
+
+  button {
+    margin-top: 0.6rem;
+  }
+}
+
+.tools {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem var(--r-side);
+  background: var(--r-wall);
+
+  select,
+  .search {
+    height: 44px;
+    border: 1px solid var(--r-line-strong);
+    border-radius: 12px;
+    color: var(--r-ink);
+    background: var(--r-paper);
+  }
+
+  select {
+    flex: 0 1 9.5rem;
+    min-width: 0;
+    padding: 0 0.5rem;
+  }
+}
+
+.search {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 26rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-left: 0.7rem;
+
+  &:focus-within {
+    outline: 3px solid var(--r-focus);
+  }
+
+  svg {
+    flex: none;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 0.5rem 0 0;
+    border: 0;
+    outline: 0;
+    color: inherit;
+    background: none;
+  }
+}
+
+/* No gaps: the board pieces of a row meet and form one board. The background
+   draws the rest of the board where the last row is not full. */
+ul.shelves {
+  --cover: 148px;
+  --lip: 42px;
+  --row: calc(var(--cover) + var(--lip) + 20px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  grid-auto-rows: var(--row);
+  padding: 0 calc(var(--r-side) - 6px);
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--row) - var(--lip)),
+    var(--r-board-top) calc(var(--row) - var(--lip)) calc(var(--row) - var(--lip) + 2px),
+    var(--r-board) calc(var(--row) - var(--lip) + 2px) var(--row)
+  );
+
+  @media (min-width: 600px) {
+    --cover: 176px;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+}
+
+.cell {
+  min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 110px auto 210px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 3px solid var(--r-focus);
+    outline-offset: -3px;
+  }
+}
+
+.stand {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 20px 5px 0;
+}
+
+.cover {
+  display: flex;
+  width: 100%;
+  height: var(--cover);
+  transform-origin: bottom;
+  transition: transform 0.18s ease-out;
+}
+
+.label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--lip);
+  padding: 4px 5px 2px;
+  color: var(--r-on-board);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+}
+
+.check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 3px solid var(--r-paper);
+  border-radius: 50%;
+  color: var(--r-on-accent);
+  background: var(--r-accent);
+}
+
+.tile[aria-pressed='true'] {
+  .stand {
+    background: linear-gradient(transparent, var(--r-picked));
+  }
+
+  .cover {
+    transform: translateY(-9px) rotate(-3deg) scale(0.93);
+  }
+
+  .label {
+    color: var(--r-on-accent);
+    background: var(--r-accent);
+    font-weight: 700;
+  }
+}
+
+.badge {
+  position: absolute;
+  inset: auto 4px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  width: fit-content;
+  margin: auto;
+  padding: 0.2rem 0.5rem;
+  border-radius: 10px;
+  color: var(--r-ink);
+  background: var(--r-paper);
+  box-shadow: 0 1px 3px var(--r-cover-shadow);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.tile[data-state='installed'] .cover,
+.tile[data-state='unavailable'] .cover {
+  opacity: 0.45;
+}
+
+.nothing {
+  padding: 2rem var(--r-side);
+}
+
+.loading {
+  display: grid;
+  place-items: center;
+  height: 40vh;
+  font-size: 2.5rem;
+}

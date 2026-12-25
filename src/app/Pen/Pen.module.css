@@ -12,3 +12,8 @@
     border-top: 1px solid var(--c-border-light);
   }
 }
+
+.other {
+  align-self: flex-start;
+  margin-top: var(--space);
+}

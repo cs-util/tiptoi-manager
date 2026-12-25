@@ -1,0 +1,57 @@
+.root {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem var(--r-side) calc(0.6rem + env(safe-area-inset-bottom));
+  border-top: 3px solid var(--r-accent);
+  background: var(--r-paper);
+  box-shadow: 0 -6px 16px var(--r-cover-shadow);
+}
+
+.pile {
+  flex: none;
+  display: flex;
+  height: 58px;
+}
+
+.cover {
+  display: flex;
+  width: 46px;
+  animation: drop 0.25s ease-out;
+
+  & + & {
+    margin-left: -24px;
+  }
+
+  &:nth-child(even) {
+    transform: rotate(4deg);
+  }
+
+  &:nth-child(odd) {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -26px;
+  }
+}
+
+.sum {
+  text-wrap: balance;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  line-height: 1.25;
+
+  strong {
+    font-size: 1.05rem;
+    font-weight: 900;
+  }
+
+  span {
+    font-size: 0.875rem;
+  }
+}

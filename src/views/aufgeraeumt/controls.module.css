@@ -1,0 +1,84 @@
+/* buttons and notes used by several parts of the view */
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border-radius: 14px;
+  text-align: center;
+  text-decoration: none;
+  line-height: 1.25;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.primary {
+  min-height: 56px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--on-accent);
+  background-color: var(--accent);
+
+  &:active {
+    background-color: var(--accent-pressed);
+  }
+
+  &:disabled,
+  &.waiting {
+    color: var(--ink-soft);
+    background-color: var(--sunken);
+  }
+}
+
+.secondary {
+  min-height: 48px;
+  font-weight: 500;
+  color: var(--accent-text);
+
+  &:active {
+    background-color: var(--sunken);
+  }
+}
+
+.danger {
+  color: #fff;
+  background-color: var(--bad-fill);
+
+  &:active {
+    background-color: var(--bad-fill);
+  }
+}
+
+.note {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  color: var(--warn);
+  background-color: var(--warn-ground);
+  overflow-wrap: anywhere;
+}
+
+.bad {
+  color: var(--bad);
+  background-color: var(--bad-ground);
+}
+
+.spinner {
+  @mixin spinner 1.2rem, 3px solid currentColor;
+  flex: none;
+}

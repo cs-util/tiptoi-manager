@@ -6,7 +6,6 @@
   "directory.picker.error.dir": "In diesem Ordner fehlt tiptoi.ico. Ist das wirklich der Stift? Neuere Stifte lehnen Dateien sonst eventuell ab.",
   "directory.picker.anyway": "Ordner trotzdem verwenden",
   "directory.picker.other": "Anderen Ordner wählen",
-  "directory.picker.cancelled": "Kein Ordner gewählt.",
   "filter.title": "Suche",
   "filter.search.placeholder": "Suchen…",
   "filter.search.categories.title": "Kategorien",
@@ -82,5 +81,14 @@
   "install.cleanup.remove-failed": "Die unvollständige Datei \"{fileName}\" ließ sich nicht löschen; bitte auf dem Stift löschen.",
   "install.cleanup.existing-kept": "Die Datei \"{fileName}\" auf dem Stift ist evtl. unvollständig, bitte erneut kopieren.",
   "install.check.checksum": "Prüfsumme passt nicht (Datei beschädigt?). Trotzdem verwenden?",
-  "install.cleanup.unverified": "Die Datei \"{fileName}\" wurde geschrieben, aber nicht mehr geprüft. Wenn der Stift sie nicht abspielt, bitte erneut kopieren."
+  "install.cleanup.unverified": "Die Datei \"{fileName}\" wurde geschrieben, aber nicht mehr geprüft. Wenn der Stift sie nicht abspielt, bitte erneut kopieren.",
+  "pen.error.cancelled": "Kein Ordner gewählt.",
+  "pen.error.lost": "Der Stift ist nicht mehr erreichbar. Einstecken und neu verbinden.",
+  "pen.error.failed": "Der Ordner ließ sich nicht öffnen. Bitte noch einmal versuchen.",
+  "pen.reconnect": "Stift wieder verbinden",
+  "view.switch": "Ansicht wechseln",
+  "view.current": "Aktuell",
+  "view.aufgeraeumt": "Aufgeräumt",
+  "view.scannen": "Scannen",
+  "view.regal": "Bücherregal"
 }

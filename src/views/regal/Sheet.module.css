@@ -1,0 +1,51 @@
+.root {
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  color: var(--r-ink);
+  background: var(--r-paper);
+
+  &::backdrop {
+    background: rgba(10, 25, 28, 0.55);
+  }
+
+  @media (min-width: 801px) {
+    margin: auto;
+    border-radius: 20px;
+  }
+}
+
+.inner {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  h2 {
+    padding-top: 0.7rem;
+    font-weight: 900;
+    overflow-wrap: anywhere;
+  }
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -0.5rem;
+  color: var(--r-ink);
+  cursor: pointer;
+}

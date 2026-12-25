@@ -2,9 +2,7 @@ import { Button, ButtonGroup, Notification } from '@theme';
 import React from 'react';
 import { useIntl } from 'react-intl';
 
-import { useDirHandle } from '@app/FilesContext';
-
-import { getDirectoryEntries, getDirectoryHandle } from '@utils/fileSystem';
+import { usePen } from '@app/FilesContext';
 
 import styles from './DirectoryPicker.module.css';
 
@@ -13,58 +11,41 @@ import styles from './DirectoryPicker.module.css';
  * tiptoi.ico gets a warning, and the user may still use it.
  */
 const DirectoryPicker: React.FC = () => {
-  const [, setDirHandle] = useDirHandle();
+  const { penState, penError, pending, connect, reconnect, useAnyway } = usePen();
   const { formatMessage } = useIntl();
-  const [pending, setPending] = React.useState<boolean>(false);
-  const [error, setError] = React.useState<string>('');
-  const [unsure, setUnsure] = React.useState<FileSystemDirectoryHandle>(null);
-
-  const pick = async () => {
-    setError('');
-    setUnsure(null);
-    setPending(true);
-    try {
-      const handle = await getDirectoryHandle();
-      const entries = await getDirectoryEntries(handle);
-      const hasIco = entries.some(
-        (entry) => entry.kind === 'file' && entry.name.toLowerCase() === 'tiptoi.ico'
-      );
-      hasIco ? setDirHandle(handle) : setUnsure(handle);
-    } catch (e) {
-      setError(
-        (e as DOMException)?.name === 'AbortError'
-          ? formatMessage({ id: 'directory.picker.cancelled' })
-          : formatMessage({ id: '_error' })
-      );
-      console.error(e);
-    } finally {
-      setPending(false);
-    }
-  };
 
   return (
     <div className={styles.root} data-testid="directory-picker">
-      {error && (
+      {penError && (
         <Notification type="error" className={styles.error}>
-          {error}
+          {formatMessage({ id: `pen.error.${penError}` })}
         </Notification>
       )}
-      {unsure ? (
+      {penState === 'unsure' ? (
         <React.Fragment>
           <Notification type="error" className={styles.error}>
             {formatMessage({ id: 'directory.picker.error.dir' })}
           </Notification>
           <ButtonGroup align="center">
-            <Button id="pen-anyway" onClick={() => setDirHandle(unsure)}>
+            <Button id="pen-anyway" onClick={useAnyway} disabled={pending}>
               {formatMessage({ id: 'directory.picker.anyway' })}
             </Button>
-            <Button layout="ghost" color="black" onClick={pick} disabled={pending}>
+            <Button layout="ghost" color="black" onClick={connect} disabled={pending}>
               {formatMessage({ id: 'directory.picker.other' })}
             </Button>
           </ButtonGroup>
         </React.Fragment>
+      ) : penState === 'remembered' ? (
+        <ButtonGroup align="center">
+          <Button id="pen-reconnect" icon="pen" onClick={reconnect} disabled={pending}>
+            {formatMessage({ id: 'pen.reconnect' })}
+          </Button>
+          <Button id="pen-connect" layout="ghost" color="black" onClick={connect} disabled={pending}>
+            {formatMessage({ id: 'directory.picker.other' })}
+          </Button>
+        </ButtonGroup>
       ) : (
-        <Button id="pen-connect" icon="pen" onClick={pick} disabled={pending}>
+        <Button id="pen-connect" icon="pen" onClick={connect} disabled={pending}>
           {formatMessage({ id: 'directory.picker.connect' })}
         </Button>
       )}
